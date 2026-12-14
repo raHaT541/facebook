@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>PDF Editor</title>
@@ -39,7 +39,7 @@
     background:var(--bg);color:var(--ink);display:flex;flex-direction:column;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
   button,input,select{font:inherit}
-  button{min-height:38px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  button{min-height:38px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:1px solid var(--line);background:var(--panel);color:var(--ink);
     border-radius:9px;padding:6px 12px;cursor:pointer;font-size:14px;line-height:1.2}
   button:hover{border-color:var(--accent)}
   button:disabled{opacity:.45;cursor:default}
@@ -93,7 +93,7 @@
   #inspector .hint{color:var(--muted)}
 
   /* ---------- workspace ---------- */
-  main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+  main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   #empty{max-width:560px;margin:9vh auto 40px;padding:0 18px;text-align:center}
   #dropzone{border:2px dashed #9aa5b8;border-radius:18px;background:var(--panel);
     padding:42px 22px 34px;transition:border-color .15s,background .15s}
@@ -115,7 +115,9 @@
   .page canvas{display:block}
   .overlay{position:absolute;inset:0}
   .overlay.adding{cursor:crosshair}
-  .text-item{position:absolute;cursor:text;border-radius:2px;min-height:15px}
+  .text-item{position:absolute;cursor:text;border-radius:2px;min-height:15px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .text-item::after{content:"";position:absolute;inset:-2px -4px}
+  .text-item.editing::after{display:none}
   .text-item:hover{outline:1.5px dashed rgba(36,86,214,.75);outline-offset:1px;background:rgba(36,86,214,.07)}
   .text-item.selected{outline:1.5px solid var(--accent);outline-offset:1px}
   .text-item .shown{position:absolute;left:-3px;top:-2px;white-space:nowrap;line-height:1.18;
@@ -143,6 +145,26 @@
     vertical-align:-3px;margin-right:9px}
   @keyframes sp{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){.spin{animation:none}#toast{transition:none}}
+
+
+  /* ---------- mobile editor sheet ----------
+     On a phone, tapping text opens this fixed bottom sheet instead of an
+     inline textarea at the PDF's own (tiny) font size. It is separate DOM
+     that overlay re-renders never touch, blur never closes it, and
+     keyboard/visualViewport changes only slide it up — so the keyboard
+     stays open while typing. */
+  #editSheet{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--panel);
+    border-top:1px solid var(--line);box-shadow:0 -8px 30px rgba(20,26,40,.28);
+    padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:none}
+  #editSheet.show{display:block}
+  .sheet-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  #sheetLabel{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #editSheet button{min-height:44px;padding:8px 16px;font-weight:650;flex:none}
+  #sheetText{width:100%;font-size:17px;line-height:1.35;border:1.5px solid var(--accent);
+    border-radius:10px;padding:10px 12px;resize:none;background:var(--panel2);color:var(--ink);outline:none}
+  .sheet-hint{font-size:12px;color:var(--muted);margin-top:6px}
+  body.sheet-open #pages{padding-bottom:250px}
 
   /* ---------- signature modal ---------- */
   #sigModal{position:fixed;inset:0;background:rgba(15,18,24,.55);display:none;place-items:center;z-index:85;padding:16px}
@@ -176,11 +198,28 @@
   @media (max-width:640px){
     .file-name{display:none}
     #inspector:not(.has-sel) .ctl:not(.keep){display:none}
-    #detected{flex-basis:100%}
+    #detected{flex-basis:100%;min-height:34px}
+    #detectedText .sub2{display:none}
     #pages{padding:14px 4px 70px}
-    .bar{gap:5px;padding:7px 7px}
-    header button{padding:6px 9px;font-size:13.5px}
-    header a.dl-main{padding:6px 9px;font-size:13.5px}
+    body.sheet-open #pages{padding-bottom:250px}
+    .bar{gap:6px;padding:7px}
+    header .spacer{display:none}
+    header button{min-height:44px;padding:8px 7px;font-size:13px}
+    header a.dl-main{min-height:44px;padding:8px 6px;font-size:13px;flex:1 1 140px;min-width:138px;justify-content:center}
+    .icon-btn{min-width:44px}
+    #openBtn{order:1}#downloadBtn{order:2}#saveAltBtn{order:3}
+    #sampleBtn{order:4}.group[role=group]{order:5;flex:1}
+    .group[role=group] button{flex:1}
+    #zoomGroup{order:6;margin-left:auto}
+    .zoom-label{min-width:40px}
+    #inspector{gap:7px 10px;padding:8px 10px}
+    #inspector button{min-height:44px}
+    .ctl select{min-height:44px;font-size:16px;max-width:168px}
+    .ctl input[type=number]{min-height:44px;font-size:16px;width:70px}
+    .ctl input[type=color]{width:48px;height:44px}
+    .toggle-btn{min-width:44px;min-height:44px}
+    .page-head button{min-height:38px;padding:6px 10px}
+    body.sheet-open #detected{display:none}
   }
 </style>
 </head>
@@ -199,7 +238,7 @@
       <button id="toolSign" type="button" title="সাইন আঁকো">✍️ সাইন</button>
     </div>
     <span class="spacer"></span>
-    <div class="group">
+    <div class="group" id="zoomGroup">
       <button id="undoBtn" class="icon-btn" type="button" title="আগের অবস্থায় ফেরত (Ctrl+Z)" disabled>↩</button>
       <button id="zoomOut" class="icon-btn" type="button" aria-label="ছোট করো">−</button>
       <span class="zoom-label" id="zoomLabel">—</span>
@@ -272,6 +311,17 @@
   <div id="pages" hidden></div>
 </main>
 
+<div id="editSheet" role="dialog" aria-label="টেক্সট এডিট">
+  <div class="sheet-head">
+    <span id="sheetLabel"></span>
+    <span class="spacer"></span>
+    <button id="sheetCancel" type="button">বাতিল</button>
+    <button id="sheetDone" class="primary" type="button">✓ শেষ</button>
+  </div>
+  <textarea id="sheetText" rows="2" aria-label="টেক্সট এডিট"></textarea>
+  <div class="sheet-hint">লেখা বদলালেই PDF-এ বসে যাবে — শেষ হলে ✓ শেষ চাপো</div>
+</div>
+
 <div id="sigModal" role="dialog" aria-label="সাইন আঁকো">
   <div class="box">
     <h2>✍️ সাইন আঁকো</h2>
@@ -324,7 +374,7 @@ var state = {
   images:[],           // {id,page,x,yTop,w,h,dataUrl,kind}
   deletedPages:{},     // pageIndex -> true
   selected:null,       // {kind:'orig'|'added'|'image', id}
-  tool:"edit", history:[], suppressClick:false, uid:1
+  tool:"edit", history:[], suppressClick:false, uid:1, editor:null
 };
 var lastStyle = { size:12, weight:400, italic:false, color:"#000000", family:"helvetica", familyKey:null };
 
@@ -552,6 +602,7 @@ function pushHistory(snap){
 }
 function undo(){
   if(!state.history.length) return;
+  dismissEditor();
   var s=JSON.parse(state.history.pop());
   state.edits=s.edits; state.added=s.added; state.images=s.images; state.deletedPages=s.deletedPages;
   $("undoBtn").disabled=!state.history.length;
@@ -566,6 +617,7 @@ function loadPdf(bytes,name){
   state.bytes=bytes; state.fileName=name;
   state.edits={}; state.added=[]; state.images=[]; state.deletedPages={};
   state.history=[]; state.selected=null; state.items={}; state.pages=[];
+  dismissEditor();
   $("undoBtn").disabled=true;
   resetReady();
   var copy=bytes.slice(0);
@@ -604,6 +656,7 @@ function buildPageDom(){
     del.textContent="🗑 এই পেজ মুছো";
     del.addEventListener("click",function(){
       if(Object.keys(state.deletedPages).length>=state.pages.length-1){ toast("শেষ পেজটা মোছা যাবে না"); return; }
+      closeEditor(true);
       pushHistory(); state.deletedPages[idx]=true; wrap.style.display="none";
       schedulePrebuild();
       toast("পেজ "+pg.num+" মোছা হয়েছে (ডাউনলোডে থাকবে না) — ↩ দিয়ে ফেরত আনা যাবে");
@@ -616,29 +669,53 @@ function buildPageDom(){
     wrap.appendChild(head); wrap.appendChild(page);
     host.appendChild(wrap);
     pg.wrap=wrap; pg.pageEl=page; pg.canvas=canvas; pg.overlay=overlay; pg.head=head;
-    overlay.addEventListener("pointerdown",function(ev){
+    // Tap handling on click, not pointerdown: pointerdown also fires when
+    // a finger starts scrolling the page, which used to deselect / add
+    // text mid-scroll on phones. A tap that just misses small text opens
+    // the nearest line instead of doing nothing (fat-finger help).
+    overlay.addEventListener("click",function(ev){
       if(ev.target!==overlay) return;
-      if(state.tool==="text"){
-        var r=page.getBoundingClientRect();
-        var x=(ev.clientX-r.left)/state.scale, yTop=(ev.clientY-r.top)/state.scale;
-        addTextAt(idx,x,yTop);
-      } else {
-        select(null);
+      var r=page.getBoundingClientRect();
+      var x=(ev.clientX-r.left)/state.scale, yTop=(ev.clientY-r.top)/state.scale;
+      if(state.tool==="text"){ addTextAt(idx,x,yTop); return; }
+      var best=null,bestD=34/state.scale;   // ~34 screen px, in pt
+      function consider(kind,left,top,w,h,obj){
+        var dxb=x<left?left-x:(x>left+w?x-(left+w):0);
+        var dyb=yTop<top?top-yTop:(yTop>top+h?yTop-(top+h):0);
+        var d=Math.hypot(dxb*0.7,dyb*1.4);  // lines are tight: weight vertical miss
+        if(d<bestD){ bestD=d; best={kind:kind,obj:obj}; }
+      }
+      (pg.items||[]).forEach(function(item){
+        var e=state.edits[item.id], st=effectiveStyle(item);
+        consider("orig",item.sx+(e?e.dx:0),item.sy+(e?e.dy:0)-st.size,item.w,st.size,item);
+      });
+      state.added.filter(function(a){return a.page===idx;}).forEach(function(a){
+        consider("added",a.sx,a.sy-a.size,Math.max(24,a.text.length*a.size*0.55),a.size,a);
+      });
+      if(best){
+        if(best.kind==="orig") startEditing(pg,best.obj);
+        else startEditingAdded(pg,best.obj);
+      }else{
+        closeEditor(true); select(null); refreshAllOverlays();
       }
     });
   });
 }
 
-function fitZoom(){
-  if(!state.pages.length) return;
+function computeFit(){
   var maxW=Math.max.apply(null,state.pages.map(function(p){return p.wPt;}));
   var avail=$("workspace").clientWidth-28;
-  state.fitScale=Math.max(0.3,Math.min(1.7,avail/maxW));
+  return Math.max(0.3,Math.min(1.7,avail/maxW));
+}
+function fitZoom(){
+  if(!state.pages.length) return;
+  state.fitScale=computeFit();
   state.scale=state.fitScale;
   updateZoomLabel();
 }
 function updateZoomLabel(){ $("zoomLabel").textContent=Math.round(state.scale*100)+"%"; }
 function setZoom(s){
+  closeEditor(true);   // commit first: re-rendering must not eat typed text
   state.scale=Math.max(0.3,Math.min(3.2,s)); updateZoomLabel();
   loading(true,"জুম হচ্ছে…");
   renderAll().then(function(){ loading(false); });
@@ -929,6 +1006,10 @@ function refreshAllOverlays(){
   schedulePrebuild();
 }
 function drawOverlay(pg,idx){
+  // Never rebuild the overlay that holds the open inline editor:
+  // innerHTML="" would destroy its textarea, blur it and close the
+  // on-screen keyboard. (The mobile sheet is separate DOM, always safe.)
+  if(state.editor && !state.editor.sheet && state.editor.page===idx) return;
   var ov=pg.overlay; ov.innerHTML="";
   ov.classList.toggle("adding",state.tool==="text");
   (pg.items||[]).forEach(function(item){ ov.appendChild(textItemEl(pg,item)); });
@@ -1074,6 +1155,7 @@ function imageItemEl(pg,im){
   el.addEventListener("click",function(ev){
     ev.stopPropagation();
     if(state.suppressClick) return;
+    closeEditor(true);
     select({kind:"image",id:im.id});
     refreshAllOverlays();
   });
@@ -1098,6 +1180,7 @@ function attachDrag(el,onMove,onStart){
     function up(e2){
       document.removeEventListener("pointermove",mv);
       document.removeEventListener("pointerup",up);
+      document.removeEventListener("pointercancel",cancel);
       if(!moved) return;
       var dx=e2.clientX-sx, dy=e2.clientY-sy;
       if(Math.hypot(dx,dy)<threshold){
@@ -1111,8 +1194,17 @@ function attachDrag(el,onMove,onStart){
       setTimeout(function(){state.suppressClick=false;},60);
       refreshAllOverlays();
     }
+    function cancel(){
+      // the browser took the gesture over for scrolling: snap back so a
+      // scroll that started on text never leaves it shifted
+      document.removeEventListener("pointermove",mv);
+      document.removeEventListener("pointerup",up);
+      document.removeEventListener("pointercancel",cancel);
+      if(moved){ onMove(0,0,true); refreshAllOverlays(); }
+    }
     document.addEventListener("pointermove",mv);
     document.addEventListener("pointerup",up);
+    document.addEventListener("pointercancel",cancel);
   });
 }
 
@@ -1213,6 +1305,7 @@ function applyStyleChange(mut){
   refreshAllOverlays(); updateInspector();
   var ed=document.querySelector(".text-item textarea");
   if(ed) restyleEditor(ed);
+  if(state.editor && state.editor.sheet){ styleSheetText(); syncShownSpan(state.editor); }
 }
 $("fontSize").addEventListener("change",function(){
   var v=parseFloat(this.value); if(!v||v<4) return;
@@ -1238,8 +1331,15 @@ $("boldBtn").addEventListener("click",function(){
 $("italicBtn").addEventListener("click",function(){
   applyStyleChange(function(st){ st.italic=!st.italic; });
 });
+// Bold/Italic must not steal focus from the editor — that closed the
+// on-screen keyboard mid-typing. preventDefault on pointerdown keeps
+// focus (and the keyboard) while the click still fires.
+["boldBtn","italicBtn"].forEach(function(id){
+  $(id).addEventListener("pointerdown",function(ev){ ev.preventDefault(); });
+});
 $("deleteBtn").addEventListener("click",function(){
   var sel=selectedObj(); if(!sel) return;
+  dismissEditor();
   pushHistory();
   if(sel.kind==="orig"){
     var e=Object.assign({},effectiveStyle(sel.item)); e.text="";
@@ -1254,6 +1354,7 @@ $("deleteBtn").addEventListener("click",function(){
 });
 $("restoreBtn").addEventListener("click",function(){
   var sel=selectedObj(); if(!sel||sel.kind!=="orig") return;
+  dismissEditor();
   pushHistory(); delete state.edits[sel.item.id];
   refreshAllOverlays(); updateInspector();
   toast("আসল লেখা ফিরে এসেছে");
@@ -1397,7 +1498,171 @@ function restyleEditor(ta){
   ta.style.width=Math.max(w+16,60)+"px";
   ta.style.height=(st.size*state.scale*1.3+6)+"px";
 }
-function openEditor(el,pg,initial,bg,onCommit){
+/* Mobile editing uses a bottom sheet (see #editSheet CSS): a big
+   textarea in separate DOM that nothing re-renders. The old inline
+   textarea sat on the page at the PDF's own font size (~7px on a
+   phone), and the keyboard opening fired a window resize whose
+   re-render destroyed it — keyboard appeared, then vanished.
+   Sheet rules: typing live-applies to the page, blur NEVER closes it,
+   resize/visualViewport changes only slide it above the keyboard. */
+function isTouchLayout(){
+  return (window.matchMedia && window.matchMedia("(pointer:coarse)").matches) ||
+         window.innerWidth<=640;
+}
+function dismissEditor(){   // hide without commit/refresh (delete/undo/load)
+  var ed=state.editor; if(!ed) return; state.editor=null;
+  if(ed.sheet){
+    $("editSheet").classList.remove("show");
+    document.body.classList.remove("sheet-open");
+    $("editSheet").style.transform="";
+    try{ $("sheetText").blur(); }catch(e){}
+  }else if(ed.ta){
+    ed.ta.remove();
+    if(ed.el){ ed.el.classList.remove("editing");
+      var sp=ed.el.querySelector(".shown"); if(sp) sp.style.visibility=""; }
+  }
+}
+function closeEditor(save){
+  var ed=state.editor; if(ed && ed.close) ed.close(save!==false);
+}
+function focusEditor(){
+  var ed=state.editor; if(!ed||!ed.ta) return;
+  try{ ed.ta.focus({preventScroll:true}); }catch(e){ ed.ta.focus(); }
+}
+function positionSheet(){
+  var sheet=$("editSheet"); if(!sheet.classList.contains("show")) return;
+  var vv=window.visualViewport, off=0;
+  if(vv) off=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  sheet.style.transform=off>1?("translateY(-"+Math.round(off)+"px)"):"";
+}
+if(window.visualViewport){
+  // keyboard opening/closing: slide the sheet, never remount or close it
+  window.visualViewport.addEventListener("resize",positionSheet);
+  window.visualViewport.addEventListener("scroll",positionSheet);
+}
+function styleSheetText(){
+  var ed=state.editor; if(!ed||!ed.sheet) return;
+  var sel=selectedObj(); if(!sel||!sel.st) return;
+  var st=sel.st;
+  var itemLike=sel.kind==="orig"?sel.item
+    :{category:st.family,familyKey:st.familyKey||null,loadedName:null};
+  var ta=$("sheetText");
+  ta.style.fontFamily=cssFamily(itemLike,st.family,st);
+  ta.style.fontWeight=st.weight;
+  ta.style.fontStyle=st.italic?"italic":"normal";
+  ta.style.color=st.color;
+  $("sheetLabel").textContent=ed.label+" • "+st.size+" pt";
+}
+function syncShownSpan(ed){
+  var pg=state.pages[ed.page]; if(!pg||!pg.overlay) return;
+  var el=pg.overlay.querySelector('[data-id="'+ed.id+'"]'); if(!el) return;
+  var sc=state.scale, span=el.querySelector(".shown");
+  if(ed.kind==="orig"){
+    var item=state.items[ed.id]; if(!item) return;
+    if(!span){ span=document.createElement("span"); span.className="shown";
+      span.style.background=item.bg; span.style.minWidth=(item.w*sc+4)+"px";
+      el.appendChild(span); }
+    styleShown(span,pg,item,effectiveStyle(item));
+    el.style.width=Math.max(item.w*sc,14)+"px";
+  }else{
+    var a=state.added.find(function(x){return x.id===ed.id;}); if(!a) return;
+    if(!span){ span=document.createElement("span"); span.className="shown";
+      el.appendChild(span); }
+    var fake={category:a.family,familyKey:a.familyKey||null,loadedName:null};
+    styleShown(span,pg,fake,a);
+    el.style.width=Math.max(measureText(a.text||" ",a.size*sc,a.weight,a.italic,
+      cssFamily(fake,a.family,a))+8,20)+"px";
+  }
+  el.classList.add("selected");
+}
+function openSheetEditor(pg,kind,id,initial,bg,label,isNew){
+  closeEditor(true);
+  var idx=state.pages.indexOf(pg);
+  var priorEdit=(kind==="orig" && state.edits[id])
+    ? Object.assign({},state.edits[id]) : null;
+  var snap=isNew?null:snapshot();   // addTextAt already pushed history
+  if(snap) pushHistory(snap);
+  var ta=$("sheetText");
+  var ed={sheet:true,kind:kind,id:id,page:idx,label:label,ta:ta,close:null};
+  state.editor=ed;
+  ta.value=initial; ta.style.background=bg||"#ffffff";
+  styleSheetText();
+  $("editSheet").classList.add("show");
+  document.body.classList.add("sheet-open");
+  positionSheet();
+  var el=pg.overlay.querySelector('[data-id="'+id+'"]');
+  if(el){ try{ el.scrollIntoView({block:"center",behavior:"auto"}); }
+          catch(e){ el.scrollIntoView(); }
+    // nudge up so the line sits above the sheet, not behind it
+    $("workspace").scrollTop+=Math.round($("editSheet").offsetHeight*0.45);
+  }
+  // focus synchronously inside the tap handler so the keyboard opens
+  try{ ta.focus({preventScroll:true}); }catch(e){ ta.focus(); }
+  try{ ta.setSelectionRange(ta.value.length,ta.value.length); }catch(e){}
+  var done=false;
+  ed.close=function(save){
+    if(done) return; done=true;
+    if(state.editor===ed) state.editor=null;
+    $("editSheet").classList.remove("show");
+    document.body.classList.remove("sheet-open");
+    $("editSheet").style.transform="";
+    try{ ta.blur(); }catch(e){}
+    if(!save){   // cancel: put the original text back
+      if(kind==="orig"){
+        if(priorEdit) state.edits[id]=priorEdit; else delete state.edits[id];
+      }else if(isNew){
+        state.added=state.added.filter(function(a){return a.id!==id;});
+        state.selected=null;
+      }else{
+        var a=state.added.find(function(x){return x.id===id;});
+        if(a) a.text=initial;
+      }
+    }else if(kind==="added"){
+      var a2=state.added.find(function(x){return x.id===id;});
+      if(a2 && a2.text.trim()===""){
+        state.added=state.added.filter(function(x){return x.id!==id;});
+        state.selected=null;
+      }
+    }
+    if(save && kind==="orig" && state.edits[id]){
+      var e=state.edits[id], item=state.items[id];
+      lastStyle={size:e.size,weight:e.weight,italic:e.italic,color:e.color,
+                 family:normalizeFamilyChoice(effectiveCat(item,e.family)),
+                 familyKey:item.familyKey};
+    }
+    // no net change: drop the history entry pushed on open
+    if(snap && state.history.length &&
+       state.history[state.history.length-1]===snap && snapshot()===snap){
+      state.history.pop(); $("undoBtn").disabled=!state.history.length;
+    }
+    refreshAllOverlays(); updateInspector(); maybeDeferredRefit();
+  };
+}
+$("sheetText").addEventListener("input",function(){
+  var ed=state.editor; if(!ed||!ed.sheet) return;
+  if(ed.kind==="orig"){
+    var item=state.items[ed.id]; if(!item) return;
+    if(!state.edits[ed.id])
+      state.edits[ed.id]=Object.assign({},effectiveStyle(item));
+    state.edits[ed.id].text=this.value;   // live-apply: download stays ready
+  }else{
+    var a=state.added.find(function(x){return x.id===ed.id;}); if(!a) return;
+    a.text=this.value;
+  }
+  syncShownSpan(ed); schedulePrebuild();
+});
+$("sheetText").addEventListener("keydown",function(ev){
+  ev.stopPropagation();
+  if(ev.key==="Enter"){ ev.preventDefault(); closeEditor(true); }
+  if(ev.key==="Escape"){ closeEditor(false); }
+});
+// NOTE: no blur handler on the sheet — tapping the toolbar/inspector
+// (font, size, colour) must not close the editor or lose typed text.
+$("sheetDone").addEventListener("click",function(){ closeEditor(true); });
+$("sheetCancel").addEventListener("click",function(){ closeEditor(false); });
+
+function openEditor(el,pg,initial,bg,onCommit,id){
+  closeEditor(true);
   var old=el.querySelector("textarea"); if(old) old.remove();
   var span=el.querySelector(".shown"); if(span) span.style.visibility="hidden";
   el.classList.add("editing");
@@ -1406,31 +1671,56 @@ function openEditor(el,pg,initial,bg,onCommit){
   ta.style.background=bg||"#ffffff";
   el.appendChild(ta);
   restyleEditor(ta);
-  ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length);
+  var ed={sheet:false,kind:null,id:id,page:state.pages.indexOf(pg),
+          ta:ta,el:el,close:null};
+  state.editor=ed;
+  try{ ta.focus({preventScroll:true}); }catch(e){ ta.focus(); }
+  try{ ta.setSelectionRange(ta.value.length,ta.value.length); }catch(e){}
   var done=false;
   function commit(save){
     if(done) return; done=true;
+    if(state.editor===ed) state.editor=null;
     var val=ta.value;
     ta.remove(); el.classList.remove("editing");
     if(span) span.style.visibility="";
     onCommit(save?val:null);
+    maybeDeferredRefit();
   }
+  ed.close=commit;
   ta.addEventListener("input",function(){ restyleEditor(ta); schedulePrebuild(); });
   ta.addEventListener("keydown",function(ev){
     ev.stopPropagation();
     if(ev.key==="Enter"){ ev.preventDefault(); commit(true); }
     if(ev.key==="Escape"){ commit(false); }
   });
-  ta.addEventListener("blur",function(){ setTimeout(function(){commit(true);},120); });
+  ta.addEventListener("blur",function(ev){
+    // moving to the inspector/header (font, size, B/I, colour) keeps the
+    // editor open; only leaving for the page itself commits
+    var rt=ev.relatedTarget;
+    if(rt && rt.closest && (rt.closest("#inspector")||rt.closest("header"))) return;
+    setTimeout(function(){
+      if(done || document.activeElement===ta) return;
+      var ae=document.activeElement;
+      if(ae && ae.closest && (ae.closest("#inspector")||ae.closest("header"))) return;
+      commit(true);
+    },120);
+  });
   ta.addEventListener("pointerdown",function(ev){ ev.stopPropagation(); });
   ta.addEventListener("click",function(ev){ ev.stopPropagation(); });
 }
 function startEditing(pg,item){
+  if(state.editor && state.editor.id===item.id){ focusEditor(); return; }
+  closeEditor(true);
   select({kind:"orig",id:item.id});
   refreshAllOverlays();
+  var st=effectiveStyle(item);
+  if(isTouchLayout()){
+    openSheetEditor(pg,"orig",item.id,st.text,item.bg,
+      item.fontName+" • "+weightName(item.weight),false);
+    return;
+  }
   var el=pg.overlay.querySelector('[data-id="'+item.id+'"]');
   if(!el) return;
-  var st=effectiveStyle(item);
   openEditor(el,pg,st.text,item.bg,function(val){
     if(val!==null && val!==st.text){
       pushHistory();
@@ -1441,16 +1731,25 @@ function startEditing(pg,item){
                  familyKey:item.familyKey};
     }
     refreshAllOverlays(); updateInspector();
-  });
+  },item.id);
   updateInspector();
 }
-function startEditingAdded(pg,a){
+function startEditingAdded(pg,a,isNew){
+  if(state.editor && state.editor.id===a.id){ focusEditor(); return; }
+  closeEditor(true);
   select({kind:"added",id:a.id});
   refreshAllOverlays();
+  if(isTouchLayout()){
+    openSheetEditor(pg,"added",a.id,a.text,"#ffffff","নতুন টেক্সট",!!isNew);
+    return;
+  }
   var el=pg.overlay.querySelector('[data-id="'+a.id+'"]');
   if(!el) return;
   openEditor(el,pg,a.text,"#ffffff",function(val){
-    if(val!==null){
+    if(val===null && isNew){
+      state.added=state.added.filter(function(x){return x.id!==a.id;});
+      state.selected=null;
+    }else if(val!==null){
       if(val.trim()===""){
         pushHistory();
         state.added=state.added.filter(function(x){return x.id!==a.id;});
@@ -1460,7 +1759,7 @@ function startEditingAdded(pg,a){
       }
     }
     refreshAllOverlays(); updateInspector();
-  });
+  },a.id);
   updateInspector();
 }
 function addTextAt(pageIdx,x,yTop){
@@ -1476,11 +1775,12 @@ function addTextAt(pageIdx,x,yTop){
   state.added.push(a);
   setTool("edit");
   refreshAllOverlays();
-  startEditingAdded(state.pages[pageIdx],a);
+  startEditingAdded(state.pages[pageIdx],a,true);
 }
 
 /* ================= tools ================= */
 function setTool(t){
+  if(t!=="edit") closeEditor(true);
   state.tool=t;
   $("toolEdit").classList.toggle("active",t==="edit");
   $("toolText").classList.toggle("active",t==="text");
@@ -1494,6 +1794,7 @@ $("toolText").addEventListener("click",function(){
 });
 $("toolImage").addEventListener("click",function(){
   if(!state.doc){ toast("আগে একটা PDF খোলো"); return; }
+  closeEditor(true);
   $("imgInput").click();
 });
 $("imgInput").addEventListener("change",function(){
@@ -1534,6 +1835,7 @@ function visiblePageIndex(){
 var sigCtx=null,sigDrawing=false,sigHas=false;
 $("toolSign").addEventListener("click",function(){
   if(!state.doc){ toast("আগে একটা PDF খোলো"); return; }
+  closeEditor(true);
   $("sigModal").classList.add("show");
   var c=$("sigCanvas"); sigCtx=c.getContext("2d");
   sigCtx.lineWidth=4; sigCtx.lineCap="round"; sigCtx.lineJoin="round"; sigCtx.strokeStyle="#141a2e";
@@ -1668,17 +1970,34 @@ document.addEventListener("keydown",function(ev){
   if((ev.ctrlKey||ev.metaKey) && ev.key.toLowerCase()==="s"){
     ev.preventDefault(); if(state.doc) triggerDownload();
   }
-  if(ev.key==="Escape" && tag!=="textarea" && tag!=="input"){ select(null); refreshAllOverlays(); }
+  if(ev.key==="Escape" && tag!=="textarea" && tag!=="input"){
+    if(state.editor){ closeEditor(true); return; }
+    select(null); refreshAllOverlays();
+  }
 });
-var resizeT=null;
+var resizeT=null, lastWinW=window.innerWidth, pendingRefit=false;
+function refitForWidth(){
+  if(!state.doc || !state.pages.length) return;
+  var wasFit=Math.abs(state.scale-state.fitScale)<0.01;
+  var nf=computeFit(); state.fitScale=nf;
+  if(wasFit && Math.abs(nf-state.scale)>0.005) setZoom(nf);
+  else updateZoomLabel();
+}
+function maybeDeferredRefit(){
+  if(pendingRefit && !state.editor){ pendingRefit=false; refitForWidth(); }
+}
 window.addEventListener("resize",function(){
+  // The on-screen keyboard changes viewport HEIGHT only. The old handler
+  // refit on any resize and re-rendered every overlay, destroying the
+  // open editor 350ms after the keyboard appeared — so it vanished
+  // again before anything could be typed. Only width changes
+  // (rotation / window resize) refit, and never while editing.
+  if(window.innerWidth===lastWinW) return;
+  lastWinW=window.innerWidth;
   if(!state.doc) return;
+  if(state.editor){ pendingRefit=true; return; }
   clearTimeout(resizeT);
-  resizeT=setTimeout(function(){
-    var oldFit=state.fitScale; fitZoom();
-    if(Math.abs(state.scale-oldFit)<0.01) setZoom(state.fitScale);
-    else updateZoomLabel();
-  },350);
+  resizeT=setTimeout(refitForWidth,300);
 });
 
 /* ================= export ================= */
