@@ -1,0 +1,1957 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Image Text Editor — ছবির লেখা বদলান</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@300;400;500;600;700;800;900&family=Noto+Serif+Bengali:wght@400;600;700;800&family=Baloo+Da+2:wght@400;500;600;700;800&family=Tiro+Bangla:ital@0;1&family=Poppins:wght@300;400;500;600;700;800;900&family=Montserrat:wght@300;400;500;600;700;800;900&family=Oswald:wght@300;400;500;600;700&family=Bebas+Neue&family=Anton&family=Archivo+Black&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,600&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@400;600;700&family=Pacifico&family=Lobster&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400;1,700&family=Roboto+Condensed:ital,wght@0,300;0,400;0,700;1,400&family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;0,800;1,400&family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Inter:wght@300;400;500;600;700;800;900&family=Rubik:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Raleway:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Work+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#17171c; --panel:#212129; --panel2:#282833; --line:#353544;
+    --text:#f2f1f7; --muted:#a7a5b8; --accent:#8b5cf6; --accent2:#a78bfa;
+    --good:#34d399; --danger:#f87171; --radius:12px;
+  }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif; }
+  body{ padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)); }
+  button,select,input,textarea{ font-family:inherit; }
+  button{ min-height:38px; cursor:pointer; }
+  .topbar{
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+    padding:10px 14px; background:var(--panel); border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:40;
+  }
+  .topbar .title{ font-size:17px; font-weight:700; margin-right:6px; white-space:nowrap; }
+  .topbar .title span{ color:var(--accent2); }
+  .spacer{ flex:1; }
+  .btn{
+    background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:9px; padding:7px 13px; font-size:14.5px; font-weight:600;
+    display:inline-flex; align-items:center; gap:7px; transition:background .15s,border-color .15s;
+  }
+  .btn:hover{ background:#323243; }
+  .btn:disabled{ opacity:.4; cursor:default; }
+  .btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover{ background:#7c4ce8; }
+  .btn.good{ background:#0d7a55; border-color:#0d7a55; color:#fff; }
+  .btn svg{ width:16px; height:16px; flex:none; }
+  .steps{
+    display:flex; flex-wrap:wrap; gap:6px 18px; padding:9px 14px;
+    background:#1d1a2b; border-bottom:1px solid var(--line);
+    font-size:13.5px; color:var(--muted);
+  }
+  .steps b{ color:var(--accent2); }
+  .layout{ display:grid; grid-template-columns:58px 1fr 308px; min-height:calc(100vh - 120px); }
+  .toolbar{
+    background:var(--panel); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 6px;
+  }
+  .tool{
+    width:46px; height:46px; border-radius:11px; border:1px solid transparent;
+    background:transparent; color:var(--muted); display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:1px; font-size:9.5px; font-weight:600;
+  }
+  .tool svg{ width:20px; height:20px; }
+  .tool:hover{ background:var(--panel2); color:var(--text); }
+  .tool.active{ background:var(--accent); color:#fff; }
+  .workspace{
+    overflow:auto; display:flex; align-items:flex-start; justify-content:center;
+    padding:22px 16px 40px;
+    background:
+      radial-gradient(900px 500px at 50% -10%, #26203d 0%, transparent 60%),
+      var(--bg);
+  }
+  .canvas-wrap{ position:relative; max-width:100%; }
+  canvas#view{
+    display:block; width:100%; height:auto; border-radius:6px;
+    box-shadow:0 18px 50px rgba(0,0,0,.55), 0 0 0 1px #000;
+    touch-action:none; cursor:crosshair; background:#222;
+  }
+  .applybar{
+    position:absolute; left:50%; transform:translateX(-50%); bottom:14px;
+    display:none; gap:8px; background:rgba(24,24,32,.94); border:1px solid var(--line);
+    padding:8px; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.5); z-index:5;
+    max-width:96%;
+  }
+  .applybar.show{ display:flex; }
+  .imginfo{ text-align:center; color:var(--muted); font-size:12.5px; margin-top:10px; }
+  .panel{
+    background:var(--panel); border-left:1px solid var(--line);
+    padding:14px; overflow-y:auto; max-height:calc(100vh - 60px);
+    position:sticky; top:60px;
+  }
+  .panel h3{
+    margin:18px 0 10px; font-size:13px; letter-spacing:.04em; color:var(--accent2);
+    text-transform:uppercase; font-weight:700;
+  }
+  .panel h3:first-child{ margin-top:0; }
+  .hint{ font-size:13px; color:var(--muted); line-height:1.55; margin:6px 0; }
+  .row{ display:flex; gap:8px; align-items:center; margin:8px 0; }
+  .row label{ font-size:13.5px; color:var(--muted); flex:0 0 92px; }
+  .row .val{ font-size:12.5px; color:var(--muted); flex:0 0 44px; text-align:right; }
+  input[type=range]{ flex:1; accent-color:var(--accent); min-height:32px; }
+  select, textarea, input[type=text], input[type=number]{
+    background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:9px; padding:8px 10px; font-size:14.5px; width:100%; min-height:38px;
+  }
+  textarea{ resize:vertical; line-height:1.45; }
+  input[type=color]{
+    width:46px; height:38px; border:1px solid var(--line); border-radius:9px;
+    background:var(--panel2); padding:3px; cursor:pointer; flex:none;
+  }
+  .seg{ display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button{
+    flex:1; background:var(--panel2); color:var(--muted); border:1px solid var(--line);
+    border-radius:9px; padding:7px 6px; font-size:13px; font-weight:600; min-height:38px;
+  }
+  .seg button.active{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  .checkrow{ display:flex; gap:14px; flex-wrap:wrap; margin:8px 0; }
+  .checkrow label{ display:flex; align-items:center; gap:7px; font-size:14px; cursor:pointer; padding:6px 0; }
+  .checkrow input{ width:19px; height:19px; accent-color:var(--accent); }
+  .full{ width:100%; justify-content:center; }
+  .layers{ display:flex; flex-direction:column; gap:6px; }
+  .layer{
+    display:flex; align-items:center; gap:8px; background:var(--panel2);
+    border:1px solid var(--line); border-radius:10px; padding:7px 10px; cursor:pointer;
+    min-height:42px;
+  }
+  .layer.active{ border-color:var(--accent); background:#2d2748; }
+  .layer .nm{ flex:1; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .layer button{
+    background:transparent; border:none; color:var(--muted); font-size:15px;
+    min-width:36px; min-height:36px; border-radius:8px; padding:0;
+  }
+  .layer button:hover{ color:var(--text); background:#3a3a4d; }
+  .empty{ font-size:13px; color:var(--muted); padding:6px 2px; }
+  .detectbox{
+    display:none; background:#241f3d; border:1px solid var(--accent);
+    border-radius:12px; padding:11px 12px; margin:10px 0;
+  }
+  .detectbox.show{ display:block; }
+  .detectbox .dhead{ display:flex; align-items:center; gap:10px; }
+  .swatch{
+    width:38px; height:38px; border-radius:9px; flex:none;
+    border:2px solid rgba(255,255,255,.35); background:#fff;
+  }
+  .detectbox .dinfo{ font-size:13.5px; line-height:1.5; }
+  .detectbox .dinfo b{ font-size:15px; }
+  .detectbox .dbtns{ display:flex; gap:7px; margin-top:10px; flex-wrap:wrap; }
+  .detectbox .dbtns .btn{ flex:1; justify-content:center; font-size:13.5px; padding:7px 8px; }
+  .hexin{ flex:0 0 92px !important; width:92px !important; text-transform:uppercase; font-size:13.5px !important; }
+  .recent{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0; }
+  .recent .rchip{
+    width:30px; height:30px; border-radius:8px; padding:0; min-height:30px;
+    border:2px solid rgba(255,255,255,.3); cursor:pointer;
+  }
+  .recent .rlbl{ font-size:12.5px; color:var(--muted); }
+  details.fontpick{ margin:8px 0; }
+  details.fontpick summary{
+    cursor:pointer; font-size:14px; font-weight:600; color:var(--accent2);
+    padding:8px 2px; list-style:none;
+  }
+  details.fontpick summary::-webkit-details-marker{ display:none; }
+  .fontgrid{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; }
+  .fontcard{
+    background:var(--panel2); border:1px solid var(--line); border-radius:10px;
+    color:var(--text); text-align:left; padding:8px 10px; min-height:52px;
+    display:flex; flex-direction:column; gap:1px; overflow:hidden;
+  }
+  .fontcard .fsample{ font-size:19px; line-height:1.25; white-space:nowrap; }
+  .fontcard .fname{ font-size:11px; color:var(--muted); font-family:"Hind Siliguri",sans-serif; }
+  .fontcard.active{ border-color:var(--accent); background:#2d2748; }
+  .numin{ flex:0 0 66px !important; width:66px !important; font-size:13.5px !important; padding:8px 6px !important; }
+  .compare2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .compare2 .cbox{ background:#17171f; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .compare2 .clbl{ font-size:11.5px; color:var(--muted); padding:5px 9px 0; font-weight:600; }
+  .compare2 canvas,.compare2 img{ display:block; width:100%; height:74px; object-fit:contain; }
+  .dropveil{
+    position:fixed; inset:0; background:rgba(30,20,60,.82); z-index:100;
+    display:none; align-items:center; justify-content:center; font-size:22px; font-weight:700;
+    border:3px dashed var(--accent2); pointer-events:none; text-align:center; padding:20px;
+  }
+  .dropveil.show{ display:flex; }
+  .toast{
+    position:fixed; left:50%; transform:translateX(-50%) translateY(20px);
+    bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:#2d2748; color:#fff; border:1px solid var(--accent);
+    padding:10px 18px; border-radius:12px; font-size:14.5px; font-weight:600;
+    opacity:0; pointer-events:none; transition:.25s; z-index:120; max-width:92vw; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  @media (max-width:920px){
+    .layout{ grid-template-columns:1fr; min-height:0; }
+    .toolbar{
+      flex-direction:row; justify-content:flex-start; overflow-x:auto;
+      border-right:none; border-bottom:1px solid var(--line); padding:8px 10px;
+      position:sticky; top:57px; z-index:30;
+    }
+    .tool{ flex:none; width:52px; height:50px; }
+    .workspace{ padding:14px 10px 26px; }
+    .panel{ border-left:none; border-top:1px solid var(--line); max-height:none; position:static; }
+    .topbar .title{ font-size:15.5px; }
+    .steps{ font-size:12.5px; }
+  }
+  /* ---------- desktop: fixed app shell, no page scroll ---------- */
+  @media (min-width:921px){
+    html,body{ height:100%; }
+    body{ height:100dvh; display:flex; flex-direction:column; overflow:hidden; padding-bottom:0; }
+    .topbar{ flex:none; flex-wrap:nowrap; padding:8px 14px; position:static; }
+    .topbar .btn{ white-space:nowrap; }
+    .steps{ flex:none; flex-wrap:nowrap; white-space:nowrap; overflow:hidden;
+      padding:6px 14px; font-size:12.5px; gap:6px 16px; }
+    .steps span{ overflow:hidden; text-overflow:ellipsis; }
+    .layout{ flex:1; min-height:0; grid-template-columns:60px minmax(0,1fr) 324px; }
+    .toolbar{ min-height:0; overflow-y:auto; padding-top:14px; }
+    .workspace{ min-width:0; min-height:0; padding:18px; align-items:stretch; justify-content:flex-start; }
+    .stage{ margin:auto; }
+    .canvas-wrap{ max-width:none; }
+    .panel{ position:static; max-height:none; min-height:0; overflow-y:auto;
+      overscroll-behavior:contain; padding:16px 16px 22px; }
+    .panel::-webkit-scrollbar, .workspace::-webkit-scrollbar{ width:10px; height:10px; }
+    .panel::-webkit-scrollbar-thumb, .workspace::-webkit-scrollbar-thumb{
+      background:#3d3d52; border-radius:6px; border:2px solid var(--panel); }
+    .workspace::-webkit-scrollbar-thumb{ border-color:var(--bg); }
+  }
+  @media (min-width:921px) and (max-width:1180px){
+    .layout{ grid-template-columns:56px minmax(0,1fr) 292px; }
+    .topbar{ gap:6px; padding:8px 10px; }
+    .topbar .btn{ padding:6px 9px; font-size:13.5px; }
+    .steps{ gap:6px 10px; font-size:12px; }
+  }
+  @media (min-width:921px) and (max-width:1080px){
+    .topbar .title{ display:none; }
+  }
+  @media (min-width:921px) and (max-height:760px){
+    .steps{ display:none; }
+    .workspace{ padding:12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="title">Image <span>Text Editor</span></div>
+  <button class="btn primary" id="btnUpload">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 20h16"/></svg>
+    ছবি আপলোড
+  </button>
+  <button class="btn" id="btnDemo">ডেমো ছবি</button>
+  <button class="btn" id="btnUndo" title="Undo (Ctrl+Z)">↩ Undo</button>
+  <button class="btn" id="btnRedo" title="Redo (Ctrl+Y)">↪ Redo</button>
+  <div class="spacer"></div>
+  <button class="btn" id="btnZoomOut">−</button>
+  <span id="zoomLbl" style="font-size:13px;color:var(--muted);min-width:44px;text-align:center">Fit</span>
+  <button class="btn" id="btnZoomIn">+</button>
+  <button class="btn" id="btnBefore">আগেরটা দেখুন</button>
+  <button class="btn good" id="btnPng">⬇ PNG</button>
+  <button class="btn" id="btnJpg">⬇ JPG</button>
+  <input type="file" id="fileInput" accept="image/*" hidden>
+</div>
+
+<div class="steps">
+  <span><b>১.</b> ছবি আপলোড করুন</span>
+  <span><b>২.</b> Patch দিয়ে পুরনো লেখা ঢাকুন — রং/সাইজ auto ধরা হবে</span>
+  <span><b>৩.</b> ওই রং/সাইজেই নতুন Text বসিয়ে font মেলান</span>
+  <span><b>৪.</b> PNG/JPG ডাউনলোড করুন</span>
+</div>
+
+<div class="layout">
+  <nav class="toolbar" id="toolbar">
+    <button class="tool active" data-tool="patch" title="পুরনো লেখা ঢাকুন">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="4 3"/></svg>Patch
+    </button>
+    <button class="tool" data-tool="text" title="লেখা নাড়ান / সিলেক্ট করুন">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 6V4h14v2M12 4v16m-3 0h6"/></svg>Text
+    </button>
+    <button class="tool" data-tool="clone" title="Clone Stamp — texture কপি করে বসান">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v6m-4 4h8l1 5H7l1-5zM5 21h14"/></svg>Clone
+    </button>
+    <button class="tool" data-tool="heal" title="Healing Brush — দাগ/লেখা মেলান">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4l6 6-8.5 8.5a2.1 2.1 0 0 1-3-3L14 4z"/><path d="M13 7l4 4"/></svg>Heal
+    </button>
+    <button class="tool" data-tool="pick" title="রং তুলুন (Eyedropper)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4l6 6-9 9H5v-6l9-9z"/><path d="M12 6l6 6"/></svg>রং
+    </button>
+  </nav>
+
+  <main class="workspace" id="workspace">
+    <div class="stage">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="view"></canvas>
+        <div class="applybar" id="applyBar">
+          <button class="btn good" id="btnApplyPatch">✓ Background দিয়ে ঢাকুন</button>
+          <button class="btn" id="btnCancelPatch">বাতিল</button>
+        </div>
+      </div>
+      <div class="imginfo" id="imgInfo"></div>
+    </div>
+  </main>
+
+  <aside class="panel">
+    <h3>পুরনো লেখা ঢাকা (Patch)</h3>
+    <p class="hint" id="toolHint">Patch টুলে পুরনো লেখার চারপাশে বক্স টানুন, তারপর “Background দিয়ে ঢাকুন” চাপুন। আশেপাশের রং ও texture মিলিয়ে ভরাট হবে।</p>
+    <div class="seg" id="patchMode">
+      <button data-mode="smart" class="active" style="flex:1 1 42%">Smart Fill</button>
+      <button data-mode="texture" style="flex:1 1 42%">Texture</button>
+      <button data-mode="clone" style="flex:1 1 42%">Clone-assisted</button>
+      <button data-mode="solid" style="flex:1 1 42%">একরঙা</button>
+    </div>
+    <p class="hint" id="patchModeHint">Smart Fill: pattern হুবহু মিললে clone, নাহলে আশেপাশের texture থেকে patch synthesis — দানা, দিক আর ছন্দ ধরে ভরাট হয়। বেশিরভাগ ক্ষেত্রে এটাই।</p>
+    <div class="row" style="flex-direction:column;align-items:stretch;gap:5px"><label style="flex:none">ভরাটের জোর (Fill strength)</label>
+      <div class="seg" id="fillStrength" style="flex:1">
+        <button data-strength="light">হালকা</button>
+        <button data-strength="medium" class="active">মাঝারি</button>
+        <button data-strength="strong">জোরালো</button>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:-2px">ভারী/complex texture-এ “জোরালো” দিন — বড় patch আর বেশি খোঁজে pattern ঠিকমতো মেলায়, একটু সময় বেশি লাগে।</p>
+    <div class="row"><label>কিনারা নরম</label><input type="range" id="feather" min="0" max="40" value="6"><span class="val" id="featherVal">6px</span></div>
+    <div class="row"><label>Texture দানা</label><input type="range" id="grain" min="0" max="200" value="100"><span class="val" id="grainVal">100%</span></div>
+    <div class="row"><label>ভরাটের রং</label><input type="color" id="fillColor" value="#ffffff"><span class="hint" style="margin:0">একরঙা মোডে / রং টুলে</span></div>
+
+    <h3>Brush (Clone / Heal)</h3>
+    <div class="row"><label>Brush সাইজ</label><input type="range" id="brushSize" min="6" max="260" value="60"><span class="val" id="brushVal">60px</span></div>
+    <button class="btn full" id="btnCloneSrc">Clone-এর Source বেছে নিন</button>
+    <p class="hint">Clone: আগে পরিষ্কার জায়গা থেকে Source নিন, তারপর লেখার উপর brush চালান — ওই texture-ই কপি হয়ে বসবে। Heal: সরাসরি লেখার উপর brush চালালেই আশেপাশের সাথে মিলিয়ে দেবে।</p>
+
+    <h3>নতুন লেখা — আসলটার মতো মেলান</h3>
+    <div class="detectbox" id="detectBox">
+      <div class="dhead">
+        <div class="swatch" id="detectSwatch"></div>
+        <div class="dinfo" id="detectInfo"></div>
+      </div>
+      <div class="compare2">
+        <div class="cbox"><div class="clbl">আসল লেখা</div><img id="origCrop" alt="আসল লেখার অংশ"></div>
+        <div class="cbox"><div class="clbl">নতুন লেখা (preview)</div><canvas id="newPreview" width="320" height="148"></canvas></div>
+      </div>
+      <div class="dbtns">
+        <button class="btn primary" id="btnDetectAdd">ওই জায়গায় এই রং/সাইজে Text বসান</button>
+        <button class="btn" id="btnDetectApply">সিলেক্ট করা লেখায় বসান</button>
+      </div>
+    </div>
+    <button class="btn primary full" id="btnAddText">＋ Text যোগ করুন</button>
+    <p class="hint">Patch দিয়ে ঢাকার সময় আসল লেখার <b>রং, সাইজ আর মোটা (weight)</b> auto ধরে নেওয়া হয়। ছবি থেকে আসল font-এর নাম নিশ্চিতভাবে জানা যায় না — নিচের তালিকা থেকে চোখে মিলিয়ে কাছের font-টা বেছে নিন, তারপর ghost overlay দিয়ে আসল লেখার উপর মিলিয়ে দেখুন।</p>
+    <div class="row" style="margin-top:10px"><textarea id="txtContent" rows="2" placeholder="এখানে লেখা লিখুন…"></textarea></div>
+    <div class="row"><label>Font</label><select id="txtFont"></select></div>
+    <details class="fontpick" id="fontPick">
+      <summary>▸ Font চোখে মিলিয়ে বেছে নিন (নমুনাসহ)</summary>
+      <div class="fontgrid" id="fontGrid"></div>
+    </details>
+    <div class="row"><label>মোটা (Weight)</label>
+      <select id="txtWeight">
+        <option value="300">300 — হালকা</option>
+        <option value="400">400 — সাধারণ</option>
+        <option value="500">500 — মাঝারি</option>
+        <option value="600">600 — Semi-bold</option>
+        <option value="700" selected>700 — Bold</option>
+        <option value="800">800 — Extra-bold</option>
+        <option value="900">900 — Black</option>
+      </select>
+    </div>
+    <div class="row"><label>সাইজ</label><input type="range" id="txtSize" min="8" max="400" value="64"><input type="number" class="numin" id="txtSizeNum" min="8" max="800" value="64"></div>
+    <div class="row"><label>লেখার রং</label><input type="color" id="txtColor" value="#ffffff">
+      <input type="text" class="hexin" id="txtHex" value="#FFFFFF" maxlength="7" spellcheck="false"></div>
+    <button class="btn full" id="btnEyedrop" title="আসল লেখা থেকে রং তুলুন">💧 আসল লেখা থেকে রং তুলুন (Eyedropper)</button>
+    <div class="recent" id="recentColors" style="display:none"><span class="rlbl">তোলা রং:</span></div>
+    <div class="row"><label>Outline রং</label><input type="color" id="txtStrokeColor" value="#000000">
+      <span class="hint" style="margin:0">আসল লেখায় outline থাকলে</span></div>
+    <div class="row"><label>আসল লেখা ghost</label><input type="range" id="compareAlpha" min="0" max="85" value="0"><span class="val" id="compareVal">0%</span></div>
+    <p class="hint" style="margin-top:-2px">Ghost বাড়ালে আসল ছবিটা হালকা হয়ে নতুন লেখার নিচে দেখা যাবে — font/সাইজ/জায়গা মিললো কিনা চোখে যাচাই করুন। Download-এ ghost আসবে না।</p>
+    <div class="row"><label>Outline মোটা</label><input type="range" id="txtStroke" min="0" max="30" value="0"><span class="val" id="txtStrokeVal">0px</span></div>
+    <div class="checkrow">
+      <label><input type="checkbox" id="txtBold" checked> Bold</label>
+      <label><input type="checkbox" id="txtItalic"> Italic</label>
+      <label><input type="checkbox" id="txtUpper"> বড় হাতের (ABC)</label>
+      <label><input type="checkbox" id="txtShadow"> Shadow</label>
+      <label><input type="checkbox" id="txtBg"> পেছনে রং</label>
+    </div>
+    <div class="row"><label>পেছনের রং</label><input type="color" id="txtBgColor" value="#000000"></div>
+    <div class="row"><label>ঘোরান</label><input type="range" id="txtRot" min="-180" max="180" value="0"><span class="val" id="txtRotVal">0°</span></div>
+    <div class="row"><label>অক্ষর ফাঁক</label><input type="range" id="txtSpacing" min="-5" max="40" value="0"><span class="val" id="txtSpacingVal">0</span></div>
+    <div class="row"><label>লাইন ফাঁক</label><input type="range" id="txtLineH" min="80" max="220" value="115"><span class="val" id="txtLineHVal">1.15</span></div>
+    <div class="row"><label>সাজানো</label>
+      <div class="seg" id="txtAlign" style="flex:1">
+        <button data-align="left">বামে</button>
+        <button data-align="center" class="active">মাঝে</button>
+        <button data-align="right">ডানে</button>
+      </div>
+    </div>
+    <div class="row"><label>স্বচ্ছতা</label><input type="range" id="txtOpacity" min="10" max="100" value="100"><span class="val" id="txtOpacityVal">100%</span></div>
+
+    <h3>Layers</h3>
+    <div class="layers" id="layers"><div class="empty">কোনো Text layer নেই</div></div>
+
+    <h3>ছবি ঠিক করা</h3>
+    <div class="row"><label>উজ্জ্বলতা</label><input type="range" id="adjBright" min="40" max="180" value="100"><span class="val" id="adjBrightVal">100%</span></div>
+    <div class="row"><label>Contrast</label><input type="range" id="adjContrast" min="40" max="180" value="100"><span class="val" id="adjContrastVal">100%</span></div>
+    <div class="row"><label>রঙের জোর</label><input type="range" id="adjSat" min="0" max="220" value="100"><span class="val" id="adjSatVal">100%</span></div>
+    <div class="row">
+      <button class="btn" id="btnAdjApply" style="flex:1;justify-content:center">Apply করুন</button>
+      <button class="btn" id="btnAdjReset" style="flex:1;justify-content:center">Reset</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="btnRotate" style="flex:1;justify-content:center">⟳ 90° ঘোরান</button>
+      <button class="btn" id="btnFlip" style="flex:1;justify-content:center">⇋ উল্টান</button>
+    </div>
+    <p class="hint">সব কাজ আপনার ফোন/কম্পিউটারেই হয় — ছবি কোথাও আপলোড হয় না। ছবি drag করে বা paste (Ctrl+V) করেও বসাতে পারেন।</p>
+  </aside>
+</div>
+
+<div class="dropveil" id="dropVeil">ছবিটা এখানে ছেড়ে দিন</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var view = $("view"), vctx = view.getContext("2d");
+var base = document.createElement("canvas");       // edited image pixels
+var original = document.createElement("canvas");   // untouched copy (before view)
+var W = 0, H = 0, imgName = "image";
+var texts = [], selectedId = null, nextId = 1;
+var tool = "patch", patchMode = "smart", fillStrength = "medium", patchBusy = false;
+var selRect = null, dragStart = null, dragging = false;
+var cloneSrc = null, cloneOffset = null, pickingSrc = false;
+var strokeSnap = null, lastDab = null, painting = false;
+var dragText = null, mousePos = null, showBefore = false;
+var zoom = 1; // 1 = fit width
+var undoStack = [], redoStack = [];
+var lastPatch = null;      // {rect, color, size, weight, bg} detected from last patch
+var compareAlpha = 0;      // ghost of original under new text (matching aid)
+var pickHex = null;        // colour currently under eyedropper
+var recentColors = [];
+
+var FONTS = [
+  {v:"'Hind Siliguri'", n:"Hind Siliguri (বাংলা)", s:"বাংলা Aa 123"},
+  {v:"'Noto Sans Bengali'", n:"Noto Sans Bengali", s:"বাংলা Aa 123"},
+  {v:"'Noto Serif Bengali'", n:"Noto Serif Bengali", s:"বাংলা Aa 123"},
+  {v:"'Baloo Da 2'", n:"Baloo Da 2 (বাংলা, গোল)", s:"বাংলা Aa 123"},
+  {v:"'Tiro Bangla'", n:"Tiro Bangla (বাংলা, serif)", s:"বাংলা Aa 123"},
+  {v:"Poppins", n:"Poppins", s:"Sale Aa 123"},
+  {v:"Montserrat", n:"Montserrat", s:"Sale Aa 123"},
+  {v:"Oswald", n:"Oswald (লম্বা)", s:"SALE Aa 123"},
+  {v:"'Bebas Neue'", n:"Bebas Neue (লম্বা)", s:"SALE 123"},
+  {v:"Anton", n:"Anton (মোটা লম্বা)", s:"SALE 123"},
+  {v:"'Archivo Black'", n:"Archivo Black", s:"Sale Aa"},
+  {v:"Roboto", n:"Roboto", s:"Sale Aa 123"},
+  {v:"'Roboto Condensed'", n:"Roboto Condensed", s:"Sale Aa 123"},
+  {v:"'Open Sans'", n:"Open Sans", s:"Sale Aa 123"},
+  {v:"Lato", n:"Lato", s:"Sale Aa 123"},
+  {v:"Inter", n:"Inter", s:"Sale Aa 123"},
+  {v:"Rubik", n:"Rubik", s:"Sale Aa 123"},
+  {v:"Raleway", n:"Raleway", s:"Sale Aa 123"},
+  {v:"'DM Sans'", n:"DM Sans", s:"Sale Aa 123"},
+  {v:"'Work Sans'", n:"Work Sans", s:"Sale Aa 123"},
+  {v:"'Playfair Display'", n:"Playfair Display (serif)", s:"Sale Aa"},
+  {v:"Merriweather", n:"Merriweather (serif)", s:"Sale Aa"},
+  {v:"'Libre Baskerville'", n:"Libre Baskerville", s:"Sale Aa"},
+  {v:"'Dancing Script'", n:"Dancing Script (হাতের)", s:"Sale Aa"},
+  {v:"Pacifico", n:"Pacifico (হাতের)", s:"Sale Aa"},
+  {v:"Lobster", n:"Lobster (হাতের মোটা)", s:"Sale Aa"},
+  {v:"Arial", n:"Arial", s:"Sale Aa 123"},
+  {v:"Helvetica", n:"Helvetica", s:"Sale Aa 123"},
+  {v:"Verdana", n:"Verdana", s:"Sale Aa 123"},
+  {v:"Georgia", n:"Georgia (serif)", s:"Sale Aa 123"},
+  {v:"'Times New Roman'", n:"Times New Roman", s:"Sale Aa 123"},
+  {v:"Impact", n:"Impact (পোস্টার)", s:"SALE 123"},
+  {v:"'Courier New'", n:"Courier New (typewriter)", s:"Sale Aa"}
+];
+function loadFont(fontValue, weight){
+  if (document.fonts && document.fonts.load)
+    document.fonts.load((weight||700)+" 40px "+fontValue).then(render).catch(function(){});
+}
+function buildFontPickers(){
+  var sel = $("txtFont"), grid = $("fontGrid");
+  sel.innerHTML = ""; grid.innerHTML = "";
+  FONTS.forEach(function(f){
+    var o = document.createElement("option");
+    o.value = f.v; o.textContent = f.n; o.style.fontFamily = f.v;
+    sel.appendChild(o);
+    var b = document.createElement("button");
+    b.className = "fontcard"; b.dataset.font = f.v; b.type = "button";
+    var s1 = document.createElement("span"); s1.className = "fsample";
+    s1.style.fontFamily = f.v + ", 'Hind Siliguri', sans-serif";
+    s1.style.fontWeight = "700"; s1.textContent = f.s;
+    var s2 = document.createElement("span"); s2.className = "fname"; s2.textContent = f.n;
+    b.appendChild(s1); b.appendChild(s2);
+    b.onclick = function(){
+      sel.value = f.v;
+      loadFont(f.v, +$("txtWeight").value);
+      var t = selected(); if (t){ t.font = f.v; }
+      markFontCard(); render();
+    };
+    grid.appendChild(b);
+  });
+  sel.value = FONTS[0].v;
+}
+function markFontCard(){
+  var cur = $("txtFont").value;
+  document.querySelectorAll("#fontGrid .fontcard").forEach(function(c){
+    c.classList.toggle("active", c.dataset.font === cur);
+  });
+}
+
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+function cloneCanvas(c){
+  var n = document.createElement("canvas"); n.width = c.width; n.height = c.height;
+  n.getContext("2d").drawImage(c,0,0); return n;
+}
+function selected(){ for (var i=0;i<texts.length;i++) if (texts[i].id===selectedId) return texts[i]; return null; }
+
+/* ---------- history ---------- */
+function snapshot(){
+  return { base: cloneCanvas(base), orig: cloneCanvas(original),
+           texts: JSON.parse(JSON.stringify(texts)), sel: selectedId, W:W, H:H };
+}
+function restore(s){
+  base = cloneCanvas(s.base); original = cloneCanvas(s.orig);
+  texts = JSON.parse(JSON.stringify(s.texts)); selectedId = s.sel;
+  W = s.W; H = s.H; view.width = W; view.height = H;
+  selRect = null; syncPanel(); renderLayers(); render(); updateInfo();
+}
+function pushHistory(){
+  undoStack.push(snapshot());
+  if (undoStack.length > 30) undoStack.shift();
+  redoStack = []; updateUndoBtns();
+}
+function updateUndoBtns(){
+  $("btnUndo").disabled = !undoStack.length;
+  $("btnRedo").disabled = !redoStack.length;
+}
+$("btnUndo").onclick = function(){
+  if (!undoStack.length) return;
+  redoStack.push(snapshot()); restore(undoStack.pop()); updateUndoBtns();
+};
+$("btnRedo").onclick = function(){
+  if (!redoStack.length) return;
+  undoStack.push(snapshot()); restore(redoStack.pop()); updateUndoBtns();
+};
+
+/* ---------- image loading ---------- */
+function setImage(canvas, name){
+  W = canvas.width; H = canvas.height; imgName = name || "image";
+  base = cloneCanvas(canvas); original = cloneCanvas(canvas);
+  view.width = W; view.height = H;
+  texts = []; selectedId = null; selRect = null; cloneSrc = null; cloneOffset = null;
+  lastPatch = null; pickHex = null;
+  var db = $("detectBox"); if (db) db.classList.remove("show");
+  undoStack = []; redoStack = []; updateUndoBtns();
+  zoom = 1; applyZoom(); syncPanel(); renderLayers(); render(); updateInfo();
+}
+function updateInfo(){
+  $("imgInfo").textContent = imgName + "  •  " + W + " × " + H + " px";
+}
+function loadFile(file){
+  if (!file || !/^image\//.test(file.type)) { toast("ছবির ফাইল দিন"); return; }
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function(){
+    var c = document.createElement("canvas");
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext("2d").drawImage(img,0,0);
+    URL.revokeObjectURL(url);
+    setImage(c, file.name.replace(/\.[^.]+$/,""));
+    toast("ছবি বসানো হয়েছে — এখন Patch দিয়ে পুরনো লেখা ঢাকুন");
+  };
+  img.onerror = function(){ toast("ছবিটা পড়া গেল না"); };
+  img.src = url;
+}
+$("btnUpload").onclick = function(){ $("fileInput").click(); };
+$("fileInput").onchange = function(e){ if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value=""; };
+window.addEventListener("paste", function(e){
+  var items = (e.clipboardData||{}).items || [];
+  for (var i=0;i<items.length;i++) if (/^image\//.test(items[i].type)) { loadFile(items[i].getAsFile()); break; }
+});
+var veil = $("dropVeil");
+window.addEventListener("dragenter", function(e){ e.preventDefault(); veil.classList.add("show"); });
+window.addEventListener("dragover", function(e){ e.preventDefault(); });
+window.addEventListener("dragleave", function(e){ if (!e.relatedTarget) veil.classList.remove("show"); });
+window.addEventListener("drop", function(e){
+  e.preventDefault(); veil.classList.remove("show");
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+
+/* ---------- demo poster (textured background to practise on) ---------- */
+function makeDemo(){
+  var c = document.createElement("canvas"); c.width = 1200; c.height = 800;
+  var x = c.getContext("2d");
+  var g = x.createLinearGradient(0,0,1200,800);
+  g.addColorStop(0,"#134e4a"); g.addColorStop(.55,"#0f766e"); g.addColorStop(1,"#115e59");
+  x.fillStyle = g; x.fillRect(0,0,1200,800);
+  // diagonal stripes (texture)
+  x.save(); x.globalAlpha = .10; x.fillStyle = "#ffffff";
+  for (var i=-8;i<26;i++){ x.save(); x.translate(i*70,0); x.rotate(.5); x.fillRect(0,-300,26,1400); x.restore(); }
+  x.restore();
+  // soft circles
+  function circ(cx,cy,r,col,a){ x.save(); x.globalAlpha=a; x.fillStyle=col;
+    x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); x.restore(); }
+  circ(1050,120,210,"#f59e0b",.85); circ(1050,120,160,"#fbbf24",.9);
+  circ(90,720,170,"#0b3b38",.55); circ(1150,760,130,"#0b3b38",.45);
+  // grain
+  var id = x.getImageData(0,0,1200,800), d = id.data;
+  for (var p=0;p<d.length;p+=4){ var n=(Math.random()-.5)*22; d[p]+=n; d[p+1]+=n; d[p+2]+=n; }
+  x.putImageData(id,0,0);
+  x.textAlign = "center";
+  x.fillStyle = "#fef3c7"; x.font = "700 44px Poppins, Arial";
+  x.fillText("GRAND OPENING", 520, 210);
+  x.fillStyle = "#ffffff"; x.font = "900 128px Montserrat, Arial";
+  x.fillText("SUMMER SALE", 520, 345);
+  x.fillStyle = "#fde68a"; x.font = "800 84px Poppins, Arial";
+  x.fillText("50% OFF", 520, 465);
+  x.fillStyle = "#e7f5f2"; x.font = "400 40px Poppins, Arial";
+  x.fillText("Offer ends Sunday — hurry up!", 520, 560);
+  x.fillStyle = "#08302c"; x.font = "800 52px Poppins, Arial";
+  x.fillText("50%", 1050, 140);
+  x.font = "700 30px Poppins, Arial"; x.fillText("OFF", 1050, 182);
+  x.fillStyle = "rgba(255,255,255,.85)"; x.font = "400 28px Poppins, Arial";
+  x.fillText("www.example-shop.com  •  +39 333 000 0000", 600, 735);
+  return c;
+}
+$("btnDemo").onclick = function(){ setImage(makeDemo(), "demo-poster"); toast("ডেমো ছবি — “50% OFF” ঢেকে নিজের লেখা বসিয়ে দেখুন"); };
+
+/* ---------- text rendering ---------- */
+function fontStr(t){
+  var w = t.weight || (t.bold ? 700 : 400);
+  return (t.italic?"italic ":"") + w + " " + t.size + "px " + t.font + ", 'Hind Siliguri', sans-serif";
+}
+function displayText(t){
+  var s = String(t.text||"");
+  return t.upper ? s.toUpperCase() : s;
+}
+function measure(t){
+  var c = measure._c || (measure._c = document.createElement("canvas").getContext("2d"));
+  c.font = fontStr(t);
+  var lines = displayText(t).split("\n"), w = 0;
+  lines.forEach(function(L){
+    var lw = c.measureText(L).width + Math.max(0,L.length-1)*(t.spacing||0);
+    if (lw > w) w = lw;
+  });
+  return { w: Math.max(w,10), h: lines.length * t.size * (t.lineH||1.15), lines: lines };
+}
+function drawText(ctx, t){
+  if (t.hidden) return;
+  var m = measure(t);
+  ctx.save();
+  ctx.translate(t.x, t.y);
+  ctx.rotate((t.rotation||0) * Math.PI/180);
+  ctx.globalAlpha = (t.opacity==null?100:t.opacity)/100;
+  if (t.bg){
+    ctx.fillStyle = t.bgColor;
+    var padX = t.size*.35, padY = t.size*.22;
+    roundRect(ctx, -m.w/2-padX, -m.h/2-padY, m.w+padX*2, m.h+padY*2, Math.min(18,t.size*.25));
+    ctx.fill();
+  }
+  ctx.font = fontStr(t);
+  ctx.textBaseline = "middle";
+  if (t.shadow){ ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = t.size*.12; ctx.shadowOffsetY = t.size*.05; }
+  var lh = t.size * (t.lineH||1.15);
+  m.lines.forEach(function(L, i){
+    var y = -m.h/2 + lh*(i+.5);
+    var lw = ctx.measureText(L).width + Math.max(0,L.length-1)*(t.spacing||0);
+    var sx = t.align==="left" ? -m.w/2 : t.align==="right" ? m.w/2 - lw : -lw/2;
+    if (t.spacing) {
+      var cx = sx;
+      for (var k=0;k<L.length;k++){
+        if (t.stroke>0){ ctx.lineWidth=t.stroke; ctx.strokeStyle=t.strokeColor; ctx.lineJoin="round"; ctx.strokeText(L[k],cx,y); }
+        ctx.fillStyle = t.color; ctx.fillText(L[k],cx,y);
+        cx += ctx.measureText(L[k]).width + t.spacing;
+      }
+    } else {
+      if (t.stroke>0){ ctx.lineWidth=t.stroke; ctx.strokeStyle=t.strokeColor; ctx.lineJoin="round"; ctx.strokeText(L,sx,y); }
+      ctx.fillStyle = t.color; ctx.fillText(L,sx,y);
+    }
+  });
+  ctx.restore();
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+/* ---------- main render ---------- */
+function render(){
+  if (!W) return;
+  vctx.clearRect(0,0,W,H);
+  vctx.drawImage(showBefore ? original : base, 0, 0);
+  if (!showBefore && compareAlpha > 0){
+    // ghost of the original so new text can be matched against the old
+    vctx.save(); vctx.globalAlpha = compareAlpha/100;
+    vctx.drawImage(original, 0, 0); vctx.restore();
+  }
+  if (!showBefore) texts.forEach(function(t){ drawText(vctx,t); });
+  // selected text box
+  var t = selected();
+  if (t && !showBefore && tool==="text"){
+    var m = measure(t);
+    vctx.save();
+    vctx.translate(t.x,t.y); vctx.rotate((t.rotation||0)*Math.PI/180);
+    vctx.strokeStyle = "#a78bfa"; vctx.lineWidth = Math.max(1.5, W/700);
+    vctx.setLineDash([8,6]);
+    vctx.strokeRect(-m.w/2-10, -m.h/2-10, m.w+20, m.h+20);
+    vctx.restore();
+  }
+  // patch selection
+  if (selRect && !showBefore){
+    vctx.save();
+    vctx.fillStyle = "rgba(139,92,246,.18)";
+    vctx.fillRect(selRect.x, selRect.y, selRect.w, selRect.h);
+    vctx.strokeStyle = "#fff"; vctx.lineWidth = Math.max(1.5, W/700);
+    vctx.setLineDash([9,6]); vctx.strokeRect(selRect.x, selRect.y, selRect.w, selRect.h);
+    vctx.strokeStyle = "#8b5cf6"; vctx.lineDashOffset = 9;
+    vctx.strokeRect(selRect.x, selRect.y, selRect.w, selRect.h);
+    vctx.restore();
+  }
+  // clone source marker
+  if (tool==="clone" && cloneSrc && !showBefore){
+    vctx.save();
+    vctx.strokeStyle = "#34d399"; vctx.lineWidth = Math.max(1.5, W/700);
+    var r = (+$("brushSize").value)/2;
+    vctx.beginPath(); vctx.arc(cloneSrc.x, cloneSrc.y, r, 0, 7); vctx.stroke();
+    vctx.beginPath();
+    vctx.moveTo(cloneSrc.x-10, cloneSrc.y); vctx.lineTo(cloneSrc.x+10, cloneSrc.y);
+    vctx.moveTo(cloneSrc.x, cloneSrc.y-10); vctx.lineTo(cloneSrc.x, cloneSrc.y+10);
+    vctx.stroke(); vctx.restore();
+  }
+  // brush cursor
+  if ((tool==="clone"||tool==="heal") && mousePos && !showBefore){
+    vctx.save();
+    vctx.strokeStyle = "rgba(255,255,255,.9)"; vctx.lineWidth = Math.max(1.2, W/800);
+    vctx.beginPath(); vctx.arc(mousePos.x, mousePos.y, (+$("brushSize").value)/2, 0, 7); vctx.stroke();
+    vctx.restore();
+  }
+  // eyedropper magnifier loupe
+  if (tool==="pick" && mousePos && !showBefore){
+    var R = Math.max(46, W/9), zoomPx = 9; // show 9x9 image px, big
+    var lx = mousePos.x + R*0.75, ly = mousePos.y - R*0.75;
+    lx = Math.max(R+4, Math.min(W-R-4, lx));
+    ly = Math.max(R+4, Math.min(H-R-4, ly));
+    vctx.save();
+    vctx.beginPath(); vctx.arc(lx,ly,R,0,7); vctx.clip();
+    vctx.imageSmoothingEnabled = false;
+    vctx.drawImage(base, mousePos.x-zoomPx/2, mousePos.y-zoomPx/2, zoomPx, zoomPx,
+                   lx-R, ly-R, R*2, R*2);
+    vctx.imageSmoothingEnabled = true;
+    // centre pixel box
+    var cell = (R*2)/zoomPx;
+    vctx.strokeStyle = "#fff"; vctx.lineWidth = 2;
+    vctx.strokeRect(lx-cell/2, ly-cell/2, cell, cell);
+    vctx.strokeStyle = "#000"; vctx.lineWidth = 1;
+    vctx.strokeRect(lx-cell/2-1.5, ly-cell/2-1.5, cell+3, cell+3);
+    vctx.restore();
+    vctx.save();
+    vctx.beginPath(); vctx.arc(lx,ly,R,0,7);
+    vctx.strokeStyle = "#fff"; vctx.lineWidth = 3; vctx.stroke();
+    vctx.strokeStyle = "rgba(0,0,0,.6)"; vctx.lineWidth = 1; vctx.stroke();
+    if (pickHex){
+      vctx.font = "700 " + Math.max(15,R*0.34) + "px 'Hind Siliguri', sans-serif";
+      var tw = vctx.measureText(pickHex).width;
+      var bx = lx-tw/2-12, by = ly+R+8;
+      if (by + R*0.55 > H) by = ly-R-R*0.55-8;
+      vctx.fillStyle = "rgba(18,18,26,.92)";
+      roundRect(vctx, bx, by, tw+24, R*0.55, 9); vctx.fill();
+      vctx.fillStyle = pickHex;
+      vctx.beginPath(); vctx.arc(bx+16, by+R*0.275, R*0.16, 0, 7); vctx.fill();
+      vctx.fillStyle = "#fff"; vctx.textBaseline = "middle";
+      vctx.fillText(pickHex, bx+16+R*0.24, by+R*0.29);
+    }
+    vctx.restore();
+  }
+  $("applyBar").classList.toggle("show", !!selRect && !dragging && selRect.w>4 && selRect.h>4);
+  if (lastPatch && !render._inPreview){
+    render._inPreview = true;
+    try { updateMatchPreview(); } catch(e){}
+    render._inPreview = false;
+  }
+}
+
+/* ---------- zoom ---------- */
+function applyZoom(){
+  var wrap = $("canvasWrap"), wsEl = $("workspace");
+  if (window.innerWidth > 920 && W && H){
+    // desktop: fit the whole image inside the workspace (width AND height),
+    // so nothing is clipped below the fold; zoom scales from that fit size
+    var pad = window.innerHeight <= 760 ? 24 : 36;
+    var availW = Math.max(200, wsEl.clientWidth - pad);
+    var availH = Math.max(160, wsEl.clientHeight - pad - 30); // padding + imginfo line
+    var fitW = Math.min(availW, availH * W / H);
+    wrap.style.width = Math.round(fitW * zoom) + "px";
+    $("zoomLbl").textContent = zoom === 1 ? "Fit" : Math.round(zoom*100) + "%";
+    return;
+  }
+  if (zoom === 1){ wrap.style.width = "min(100%, " + Math.max(W,300) + "px)"; $("zoomLbl").textContent = "Fit"; }
+  else {
+    var ws = wsEl.clientWidth - 32;
+    wrap.style.width = Math.round(ws * zoom) + "px";
+    $("zoomLbl").textContent = Math.round(zoom*100) + "%";
+  }
+}
+$("btnZoomIn").onclick = function(){ zoom = Math.min(4, zoom===1 ? 1.5 : zoom*1.3); applyZoom(); };
+$("btnZoomOut").onclick = function(){ zoom = zoom<=1.05 ? 1 : zoom/1.3; applyZoom(); };
+window.addEventListener("resize", applyZoom);
+window.addEventListener("load", applyZoom);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyZoom);
+
+/* ---------- before / after ---------- */
+var beforeBtn = $("btnBefore");
+beforeBtn.addEventListener("pointerdown", function(){ showBefore = true; render(); });
+["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+  beforeBtn.addEventListener(ev, function(){ showBefore = false; render(); });
+});
+
+/* ---------- patch: cover old text with matching background ---------- */
+function hexToRgb(hex){
+  var n = parseInt(hex.slice(1),16);
+  return [n>>16&255, n>>8&255, n&255];
+}
+function estimateGrain(ctx, r){
+  // noise level of the ring just outside the rect (texture roughness)
+  var m = 14, x0 = Math.max(0,r.x-m), y0 = Math.max(0,r.y-m);
+  var x1 = Math.min(W,r.x+r.w+m), y1 = Math.min(H,r.y+r.h+m);
+  if (x1-x0<4 || y1-y0<4) return 6;
+  var id = ctx.getImageData(x0,y0,x1-x0,y1-y0), d = id.data, ww = x1-x0;
+  var sum=0, cnt=0;
+  for (var y=1;y<y1-y0-1;y++) for (var x=1;x<ww-1;x++){
+    var gx=x+x0, gy=y+y0;
+    if (gx>=r.x && gx<r.x+r.w && gy>=r.y && gy<r.y+r.h) continue; // ring only
+    var i=(y*ww+x)*4, j=(y*ww+x+1)*4;
+    var diff = (d[i]-d[j]) + (d[i+1]-d[j+1]) + (d[i+2]-d[j+2]);
+    sum += diff*diff; cnt++;
+  }
+  if (!cnt) return 6;
+  return Math.min(26, Math.sqrt(sum/cnt)/2.2);
+}
+function gauss(){ return (Math.random()+Math.random()+Math.random()-1.5)/1.5; }
+
+/* ---- auto-detect original text colour / size / weight from a region ---- */
+function rgbToHex(c){
+  return "#" + c.map(function(v){
+    v = Math.max(0, Math.min(255, Math.round(v)));
+    return ("0"+v.toString(16)).slice(-2);
+  }).join("");
+}
+function median(arr){ arr.sort(function(a,b){return a-b;}); return arr[Math.floor(arr.length/2)] || 0; }
+function analyzeRegion(r){
+  var ctx = base.getContext("2d");
+  // background colour = median of the ring just outside the rect
+  var m = 10, x0 = Math.max(0,r.x-m), y0 = Math.max(0,r.y-m);
+  var x1 = Math.min(W,r.x+r.w+m), y1 = Math.min(H,r.y+r.h+m);
+  var ring = ctx.getImageData(x0,y0,x1-x0,y1-y0), rd = ring.data, rw = x1-x0;
+  var rs=[], gs=[], bs=[];
+  for (var y=0;y<y1-y0;y++) for (var x=0;x<rw;x++){
+    var gx=x+x0, gy=y+y0;
+    if (gx>=r.x && gx<r.x+r.w && gy>=r.y && gy<r.y+r.h) continue;
+    var i=(y*rw+x)*4; rs.push(rd[i]); gs.push(rd[i+1]); bs.push(rd[i+2]);
+  }
+  if (!rs.length) return null;
+  var bg = [median(rs), median(gs), median(bs)];
+  // text pixels = inside pixels far from background
+  var id = ctx.getImageData(r.x,r.y,r.w,r.h), d = id.data;
+  var clusters = {}, textCount = 0;
+  var minX=r.w, maxX=-1, minY=r.h, maxY=-1;
+  var rowHas = new Array(r.h).fill(0);
+  var runs = [];
+  for (var j=0;j<r.h;j++){
+    var run = 0;
+    for (var k=0;k<r.w;k++){
+      var p=(j*r.w+k)*4;
+      var dist = Math.abs(d[p]-bg[0]) + Math.abs(d[p+1]-bg[1]) + Math.abs(d[p+2]-bg[2]);
+      if (dist > 110){
+        textCount++; rowHas[j]++; run++;
+        if (k<minX)minX=k; if (k>maxX)maxX=k; if (j<minY)minY=j; if (j>maxY)maxY=j;
+        var key = (d[p]>>5)+","+(d[p+1]>>5)+","+(d[p+2]>>5);
+        var cl = clusters[key] || (clusters[key] = {n:0, r:0,g:0,b:0, pr:0,pg:0,pb:0, pn:0});
+        cl.n++; cl.r+=d[p]; cl.g+=d[p+1]; cl.b+=d[p+2];
+        if (dist > 260){ cl.pn++; cl.pr+=d[p]; cl.pg+=d[p+1]; cl.pb+=d[p+2]; } // pure stroke core
+      } else {
+        if (run>=2 && run<=r.w*0.6) runs.push(run);
+        run = 0;
+      }
+    }
+    if (run>=2 && run<=r.w*0.6) runs.push(run);
+  }
+  if (textCount < 12 || maxX < 0) return null;
+  var best = null;
+  for (var key2 in clusters) if (!best || clusters[key2].n > best.n) best = clusters[key2];
+  var col = best.pn >= 8
+    ? [best.pr/best.pn, best.pg/best.pn, best.pb/best.pn]
+    : [best.r/best.n, best.g/best.n, best.b/best.n];
+  // line bands from row projection -> glyph height -> font size estimate
+  var bands = [], inBand = false, bStart = 0;
+  for (var yy=0; yy<=r.h; yy++){
+    var has = yy<r.h && rowHas[yy] > Math.max(1, r.w*0.004);
+    if (has && !inBand){ inBand=true; bStart=yy; }
+    if (!has && inBand){ inBand=false; if (yy-bStart>=4) bands.push(yy-bStart); }
+  }
+  var glyphH = bands.length ? median(bands.slice()) : (maxY-minY+1);
+  var size = Math.round(Math.max(8, Math.min(400, glyphH/0.72)));
+  // weight from median stroke run vs size
+  var stroke = runs.length ? median(runs) : size*0.12;
+  var ratio = stroke/Math.max(1,size);
+  var weight = ratio>0.175?900 : ratio>0.15?800 : ratio>0.125?700 :
+               ratio>0.105?600 : ratio>0.085?500 : ratio>0.065?400 : 300;
+  return {
+    rect: r, color: rgbToHex(col), bg: rgbToHex(bg),
+    size: size, weight: weight,
+    cx: r.x + (minX+maxX+1)/2, cy: r.y + (minY+maxY+1)/2,
+    lines: Math.max(1, bands.length)
+  };
+}
+function showDetection(det){
+  lastPatch = det;
+  if (!det){ $("detectBox").classList.remove("show"); return; }
+  // keep the original glyphs as a reference crop (captured before filling)
+  if (det.cropCanvas) det.cropUrl = det.cropCanvas.toDataURL("image/png");
+  $("origCrop").src = det.cropUrl;
+  $("detectSwatch").style.background = det.color;
+  $("detectInfo").innerHTML =
+    "আসল লেখা থেকে ধরা হয়েছে<br><b>" + det.color.toUpperCase() + "</b> · সাইজ ~" +
+    det.size + "px · Weight " + det.weight +
+    (det.lines>1 ? " · " + det.lines + " লাইন" : "");
+  $("detectBox").classList.add("show");
+  // pre-apply to the panel so the next text matches immediately
+  applyTextColor(det.color, true);
+  $("txtSize").value = Math.min(400, det.size);
+  $("txtSizeNum").value = det.size;
+  $("txtWeight").value = String(det.weight);
+  $("txtBold").checked = det.weight >= 600;
+  addRecentColor(det.color);
+  updateMatchPreview();
+}
+function applyTextColor(hex, silent){
+  $("txtColor").value = hex;
+  $("txtHex").value = hex.toUpperCase();
+  var t = selected();
+  if (t && !silent){ t.color = hex; }
+  render();
+}
+function addRecentColor(hex){
+  recentColors = [hex].concat(recentColors.filter(function(c){ return c!==hex; })).slice(0,8);
+  var box = $("recentColors");
+  box.style.display = "flex";
+  box.querySelectorAll(".rchip").forEach(function(c){ c.remove(); });
+  recentColors.forEach(function(c){
+    var b = document.createElement("button");
+    b.className = "rchip"; b.style.background = c; b.title = c.toUpperCase();
+    b.onclick = function(){ applyTextColor(c); toast("রং বসানো হয়েছে: "+c.toUpperCase()); };
+    box.appendChild(b);
+  });
+}
+function updateMatchPreview(){
+  if (!lastPatch) return;
+  var cv = $("newPreview"), ctx = cv.getContext("2d");
+  ctx.fillStyle = lastPatch.bg; ctx.fillRect(0,0,cv.width,cv.height);
+  var t = selected();
+  var src = t || panelDefaults();
+  var probe = JSON.parse(JSON.stringify(src));
+  if (!probe.text || probe.text === "নতুন লেখা") probe.text = "নতুন লেখা Aa";
+  // scale to fit the preview box, keeping relative size honest
+  var m = measure(probe);
+  var scale = Math.min((cv.width-24)/Math.max(1,m.w), (cv.height-20)/Math.max(1,m.h), 1.6);
+  probe.size = Math.max(10, probe.size*scale);
+  probe.x = cv.width/2; probe.y = cv.height/2; probe.rotation = 0; probe.hidden = false;
+  drawText(ctx, probe);
+}
+
+/* ---------- texture-aware fill: multi-scale onion-peel patch synthesis ----------
+   Fills from the boundary inward, copying real patches from the surrounding
+   texture (Criminisi-style exemplar inpainting) at several scales, so grain,
+   direction and repeating patterns continue through the hole instead of being
+   smeared. Clone-assisted mode copies the best-matching donor region. */
+function texDiffusion(img, w, h, hole){
+  var x0=hole.x, y0=hole.y, x1=hole.x+hole.w-1, y1=hole.y+hole.h-1;
+  function px(x,y){ x=Math.max(0,Math.min(w-1,x)); y=Math.max(0,Math.min(h-1,y));
+    var i=(y*w+x)*3; return [img[i],img[i+1],img[i+2]]; }
+  for (var y=y0;y<=y1;y++) for (var x=x0;x<=x1;x++){
+    var i=x-x0, j=y-y0;
+    var L=px(x0-1,y), R=px(x1+1,y), T=px(x,y0-1), B=px(x,y1+1);
+    var wl=1/(i+1), wr=1/(hole.w-i), wt=1/(j+1), wb=1/(hole.h-j), ws=wl+wr+wt+wb;
+    var o=(y*w+x)*3;
+    img[o]  =(L[0]*wl+R[0]*wr+T[0]*wt+B[0]*wb)/ws;
+    img[o+1]=(L[1]*wl+R[1]*wr+T[1]*wt+B[1]*wb)/ws;
+    img[o+2]=(L[2]*wl+R[2]*wr+T[2]*wt+B[2]*wb)/ws;
+  }
+}
+function texDownLevel(img, known, w, h){
+  var w2=Math.max(1,Math.floor(w/2)), h2=Math.max(1,Math.floor(h/2));
+  var img2=new Float32Array(w2*h2*3), known2=new Uint8Array(w2*h2);
+  for (var y=0;y<h2;y++) for (var x=0;x<w2;x++){
+    var sr=0, sg=0, sb=0, kn=0, tot=0;
+    for (var dy=0;dy<2;dy++) for (var dx=0;dx<2;dx++){
+      var sx=x*2+dx, sy=y*2+dy; if (sx>=w||sy>=h) continue; tot++;
+      var si=sy*w+sx;
+      if (known[si]){ kn++; sr+=img[si*3]; sg+=img[si*3+1]; sb+=img[si*3+2]; }
+    }
+    var o=y*w2+x;
+    if (kn>0){ img2[o*3]=sr/kn; img2[o*3+1]=sg/kn; img2[o*3+2]=sb/kn; }
+    known2[o]=(kn>0 && kn>=tot*0.5)?1:0;
+  }
+  return {img:img2, known:known2, w:w2, h:h2};
+}
+function texHoleBounds(known, w, h){
+  var x0=w, y0=h, x1=-1, y1=-1;
+  for (var y=0;y<h;y++) for (var x=0;x<w;x++) if (!known[y*w+x]){
+    if (x<x0)x0=x; if (x>x1)x1=x; if (y<y0)y0=y; if (y>y1)y1=y;
+  }
+  return x1<0 ? null : {x:x0, y:y0, w:x1-x0+1, h:y1-y0+1};
+}
+function onionFillLevel(img, known, w, h, hole, pr, guide, gw, randN){
+  var conf=new Float32Array(w*h), unknown=0, i;
+  for (i=0;i<w*h;i++){ conf[i]=known[i]?1:0; if (!known[i]) unknown++; }
+  var offs=[];
+  for (var dy=-pr;dy<=pr;dy++) for (var dx=-pr;dx<=pr;dx++)
+    offs.push([dx,dy,Math.exp(-(dx*dx+dy*dy)/(2*(pr*0.8)*(pr*0.8)))]);
+  var goodOffsets=[];
+  var cloneOffs=[[0,-(hole.h+2*pr+2)],[0,hole.h+2*pr+2],[-(hole.w+2*pr+2),0],[hole.w+2*pr+2,0],
+    [0,-(hole.h/2+2*pr)],[0,hole.h/2+2*pr],[-(hole.w/2+2*pr),0],[hole.w/2+2*pr,0]];
+  var totalSSD=0, totalPatches=0, batches=0;
+  while (unknown>0 && batches<300){
+    batches++;
+    var integ=new Int32Array((w+1)*(h+1));
+    for (var y=0;y<h;y++){ var rs=0;
+      for (var x=0;x<w;x++){ rs+=known[y*w+x]?0:1;
+        integ[(y+1)*(w+1)+x+1]=integ[y*(w+1)+x+1]+rs; } }
+    function unkIn(x0,y0,x1,y1){
+      return integ[(y1+1)*(w+1)+x1+1]-integ[y0*(w+1)+x1+1]
+           - integ[(y1+1)*(w+1)+x0]+integ[y0*(w+1)+x0];
+    }
+    var validList=[];
+    for (var vy=pr;vy<h-pr;vy++) for (var vx=pr;vx<w-pr;vx++)
+      if (unkIn(vx-pr,vy-pr,vx+pr,vy+pr)===0) validList.push(vy*w+vx);
+    if (!validList.length){
+      var hb=texHoleBounds(known,w,h); if (hb) texDiffusion(img,w,h,hb);
+      break;
+    }
+    var frontier=[];
+    for (var fy=hole.y;fy<hole.y+hole.h;fy++) for (var fx=hole.x;fx<hole.x+hole.w;fx++){
+      if (known[fy*w+fx]) continue;
+      var adj=(fx>0&&known[fy*w+fx-1])||(fx<w-1&&known[fy*w+fx+1])||
+              (fy>0&&known[fy*w-w+fx])||(fy<h-1&&known[fy*w+w+fx]);
+      if (!adj) continue;
+      var csum=0, cn=0;
+      for (var k=0;k<offs.length;k++){
+        var tx=fx+offs[k][0], ty=fy+offs[k][1];
+        if (tx<0||ty<0||tx>=w||ty>=h) continue;
+        csum+=conf[ty*w+tx]; cn++;
+      }
+      var C=cn?csum/cn:0, gx=0, gy=0;
+      if (fx>0&&fx<w-1&&known[fy*w+fx-1]&&known[fy*w+fx+1])
+        gx=Math.abs(img[(fy*w+fx+1)*3]-img[(fy*w+fx-1)*3]);
+      if (fy>0&&fy<h-1&&known[fy*w-w+fx]&&known[fy*w+w+fx])
+        gy=Math.abs(img[(fy*w+w+fx)*3]-img[(fy*w-w+fx)*3]);
+      var D=Math.min(1,(gx+gy)/90);
+      frontier.push({x:fx, y:fy, p:C*(0.12+D), C:C});
+    }
+    if (!frontier.length){
+      var hb2=texHoleBounds(known,w,h); if (hb2) texDiffusion(img,w,h,hb2);
+      break;
+    }
+    frontier.sort(function(a,b){ return b.p-a.p; });
+    var spacing=Math.max(2,Math.round(pr*0.9)), cell={}, filledThis=0;
+    for (var fi=0;fi<frontier.length;fi++){
+      var f=frontier[fi];
+      if (known[f.y*w+f.x]) continue;
+      var ck=Math.floor(f.x/spacing)+","+Math.floor(f.y/spacing);
+      if (cell[ck]) continue;
+      var denom=0;
+      for (var k2=0;k2<offs.length;k2++){
+        var tx2=f.x+offs[k2][0], ty2=f.y+offs[k2][1];
+        if (tx2<0||ty2<0||tx2>=w||ty2>=h) continue;
+        var ti=ty2*w+tx2;
+        denom+=offs[k2][2]*(known[ti]?(0.35+0.65*conf[ti]):gw);
+      }
+      if (denom<=0) continue;
+      var best=1e18, bestSx=-1, bestSy=-1;
+      var evalCand=function(sx,sy){
+        if (sx<pr||sy<pr||sx>=w-pr||sy>=h-pr) return;
+        if (unkIn(sx-pr,sy-pr,sx+pr,sy+pr)!==0) return;
+        var sum=0, lim=best*denom;
+        for (var k3=0;k3<offs.length;k3++){
+          var tx3=f.x+offs[k3][0], ty3=f.y+offs[k3][1];
+          if (tx3<0||ty3<0||tx3>=w||ty3>=h) continue;
+          var ti3=ty3*w+tx3;
+          var wt=offs[k3][2]*(known[ti3]?(0.35+0.65*conf[ti3]):gw);
+          if (wt<=0) continue;
+          var si3=((sy+offs[k3][1])*w+(sx+offs[k3][0]))*3;
+          var ref=known[ti3]?img:guide;
+          var dr=ref[ti3*3]-img[si3], dg=ref[ti3*3+1]-img[si3+1], db=ref[ti3*3+2]-img[si3+2];
+          sum+=wt*(dr*dr+dg*dg+db*db)/3;
+          if (sum>lim) return;
+        }
+        var mean=sum/denom;
+        if (mean<best){ best=mean; bestSx=sx; bestSy=sy; }
+      };
+      var oi;
+      for (oi=0;oi<goodOffsets.length;oi++)
+        evalCand(f.x+goodOffsets[oi][0], f.y+goodOffsets[oi][1]);
+      for (oi=0;oi<cloneOffs.length;oi++)
+        evalCand(f.x+Math.round(cloneOffs[oi][0]), f.y+Math.round(cloneOffs[oi][1]));
+      for (oi=0;oi<randN;oi++){
+        var s=validList[(Math.random()*validList.length)|0];
+        evalCand(s%w,(s/w)|0);
+      }
+      if (best>260){ // poor match so far: search much harder for this patch
+        for (oi=0;oi<randN*4;oi++){
+          var s2=validList[(Math.random()*validList.length)|0];
+          evalCand(s2%w,(s2/w)|0);
+        }
+      }
+      if (bestSx>=0){ // hill-climb to exact phase alignment
+        var steps=[4,2,1];
+        for (var si4=0;si4<steps.length;si4++){
+          var st=steps[si4], cx=bestSx, cy=bestSy;
+          for (var hy=-1;hy<=1;hy++) for (var hx=-1;hx<=1;hx++){
+            if (!hx&&!hy) continue;
+            evalCand(cx+hx*st, cy+hy*st);
+          }
+        }
+      }
+      if (bestSx<0) continue;
+      cell[ck]=1; filledThis++;
+      totalSSD+=best; totalPatches++;
+      var odx=bestSx-f.x, ody=bestSy-f.y, seen=false;
+      for (oi=0;oi<goodOffsets.length;oi++)
+        if (goodOffsets[oi][0]===odx&&goodOffsets[oi][1]===ody){ seen=true; break; }
+      if (!seen){ goodOffsets.unshift([odx,ody]); if (goodOffsets.length>48) goodOffsets.pop(); }
+      var newConf=Math.max(0.08, f.C*0.96);
+      for (var k4=0;k4<offs.length;k4++){
+        var tx4=f.x+offs[k4][0], ty4=f.y+offs[k4][1];
+        if (tx4<0||ty4<0||tx4>=w||ty4>=h) continue;
+        var ti4=ty4*w+tx4;
+        if (known[ti4]) continue;
+        var si5=((bestSy+offs[k4][1])*w+(bestSx+offs[k4][0]))*3;
+        img[ti4*3]=img[si5]; img[ti4*3+1]=img[si5+1]; img[ti4*3+2]=img[si5+2];
+        known[ti4]=1; conf[ti4]=newConf; unknown--;
+      }
+    }
+    if (!filledThis){
+      var hb3=texHoleBounds(known,w,h); if (hb3) texDiffusion(img,w,h,hb3);
+      break;
+    }
+  }
+  return {meanSSD: totalPatches?totalSSD/totalPatches:0};
+}
+function synthesizeTexture(sd, W, H, r, opts){
+  var cap=opts.capArea||110000;
+  var scale=Math.min(1, Math.sqrt(cap/Math.max(1,r.w*r.h)));
+  if (scale<0.35) scale=0.35;
+  var mx=Math.round(Math.min(300,Math.max(80,r.w*0.8)));
+  var my=Math.round(Math.min(300,Math.max(80,r.h*1.0)));
+  var cx0=Math.max(0,r.x-mx), cy0=Math.max(0,r.y-my);
+  var cx1=Math.min(W,r.x+r.w+mx), cy1=Math.min(H,r.y+r.h+my);
+  var cw=Math.max(8,Math.round((cx1-cx0)*scale)), ch=Math.max(8,Math.round((cy1-cy0)*scale));
+  var img=new Float32Array(cw*ch*3), known=new Uint8Array(cw*ch);
+  var hx0=Math.round((r.x-cx0)*scale), hy0=Math.round((r.y-cy0)*scale);
+  var hx1=Math.round((r.x+r.w-cx0)*scale), hy1=Math.round((r.y+r.h-cy0)*scale);
+  for (var y=0;y<ch;y++) for (var x=0;x<cw;x++){
+    var fx=cx0+(x+0.5)/scale-0.5, fy=cy0+(y+0.5)/scale-0.5;
+    var ix=Math.max(0,Math.min(W-2,Math.floor(fx))), iy=Math.max(0,Math.min(H-2,Math.floor(fy)));
+    var ax=Math.max(0,Math.min(1,fx-ix)), ay=Math.max(0,Math.min(1,fy-iy));
+    var o=(y*cw+x)*3;
+    for (var c=0;c<3;c++){
+      var v00=sd[(iy*W+ix)*4+c], v10=sd[(iy*W+ix+1)*4+c],
+          v01=sd[((iy+1)*W+ix)*4+c], v11=sd[((iy+1)*W+ix+1)*4+c];
+      img[o+c]=(v00*(1-ax)+v10*ax)*(1-ay)+(v01*(1-ax)+v11*ax)*ay;
+    }
+    known[y*cw+x]=(x>=hx0&&x<hx1&&y>=hy0&&y<hy1)?0:1;
+  }
+  var levels=[{img:img, known:known, w:cw, h:ch}];
+  while (levels.length<5){
+    var top=levels[levels.length-1];
+    var hb=texHoleBounds(top.known,top.w,top.h);
+    if (!hb||Math.min(hb.w,hb.h)<=12||Math.min(top.w,top.h)<=30) break;
+    var d=texDownLevel(top.img,top.known,top.w,top.h);
+    levels.push({img:d.img, known:d.known, w:d.w, h:d.h});
+  }
+  var pr=opts.pr||4, gw=(opts.gw==null?0.3:opts.gw), randN=opts.randN||95;
+  var meanSSD=0, fineGuide=null;
+  for (var li=levels.length-1;li>=0;li--){
+    var L=levels[li];
+    var hole=texHoleBounds(L.known,L.w,L.h);
+    if (!hole) continue;
+    var guide=new Float32Array(L.img);
+    if (li===levels.length-1){
+      texDiffusion(guide,L.w,L.h,hole);
+    } else {
+      var C=levels[li+1];
+      for (var yy=hole.y;yy<hole.y+hole.h;yy++) for (var xx=hole.x;xx<hole.x+hole.w;xx++){
+        if (L.known[yy*L.w+xx]) continue;
+        var gx=(xx+0.5)*C.w/L.w-0.5, gy=(yy+0.5)*C.h/L.h-0.5;
+        var jx=Math.max(0,Math.min(C.w-2,Math.floor(gx))), jy=Math.max(0,Math.min(C.h-2,Math.floor(gy)));
+        var bx=Math.max(0,Math.min(1,gx-jx)), by=Math.max(0,Math.min(1,gy-jy));
+        var oo=(yy*L.w+xx)*3;
+        for (var cc=0;cc<3;cc++){
+          var a=C.img[(jy*C.w+jx)*3+cc], b=C.img[(jy*C.w+jx+1)*3+cc],
+              e=C.img[((jy+1)*C.w+jx)*3+cc], f=C.img[((jy+1)*C.w+jx+1)*3+cc];
+          guide[oo+cc]=(a*(1-bx)+b*bx)*(1-by)+(e*(1-bx)+f*bx)*by;
+        }
+      }
+    }
+    for (var p=0;p<L.w*L.h;p++) if (!L.known[p]){
+      L.img[p*3]=guide[p*3]; L.img[p*3+1]=guide[p*3+1]; L.img[p*3+2]=guide[p*3+2];
+    }
+    var prL=li===0?pr:Math.max(3,pr-1);
+    var res=onionFillLevel(L.img,L.known,L.w,L.h,hole,prL,guide,
+      li===levels.length-1?0.15:gw, li===0?randN:Math.round(randN*0.7));
+    if (li===0){ meanSSD=res.meanSSD; fineGuide=guide; }
+  }
+  // low-frequency colour correction toward the coarse guide (stops colour
+  // drift) + optional blend toward smooth diffusion for smooth areas
+  var corrA=(opts.corrA==null?0:opts.corrA), blendD=opts.blendD||0;
+  if ((corrA>0||blendD>0) && fineGuide){
+    var holeF={x:hx0, y:hy0, w:hx1-hx0, h:hy1-hy0};
+    var cell=24, gw2=Math.ceil(cw/cell), gh2=Math.ceil(ch/cell);
+    var grid=new Float32Array(gw2*gh2*3), gcnt=new Float32Array(gw2*gh2);
+    for (var yy2=holeF.y;yy2<holeF.y+holeF.h;yy2++) for (var xx2=holeF.x;xx2<holeF.x+holeF.w;xx2++){
+      var ii=(yy2*cw+xx2), gi=Math.floor(yy2/cell)*gw2+Math.floor(xx2/cell);
+      for (var cc2=0;cc2<3;cc2++) grid[gi*3+cc2]+=fineGuide[ii*3+cc2]-img[ii*3+cc2];
+      gcnt[gi]++;
+    }
+    for (var g2=0;g2<gw2*gh2;g2++) if (gcnt[g2])
+      for (var c3=0;c3<3;c3++) grid[g2*3+c3]/=gcnt[g2];
+    var diffBase=new Float32Array(img);
+    texDiffusion(diffBase,cw,ch,holeF);
+    for (var yy3=holeF.y;yy3<holeF.y+holeF.h;yy3++) for (var xx3=holeF.x;xx3<holeF.x+holeF.w;xx3++){
+      var ii3=(yy3*cw+xx3)*3;
+      var gx3=xx3/cell-0.5, gy3=yy3/cell-0.5;
+      var jx3=Math.max(0,Math.min(gw2-2,Math.floor(gx3))), jy3=Math.max(0,Math.min(gh2-2,Math.floor(gy3)));
+      var bx3=Math.max(0,Math.min(1,gx3-jx3)), by3=Math.max(0,Math.min(1,gy3-jy3));
+      for (var c4=0;c4<3;c4++){
+        var a2=grid[(jy3*gw2+jx3)*3+c4], b2=grid[(jy3*gw2+jx3+1)*3+c4],
+            e2=grid[((jy3+1)*gw2+jx3)*3+c4], f2=grid[((jy3+1)*gw2+jx3+1)*3+c4];
+        var corr=(a2*(1-bx3)+b2*bx3)*(1-by3)+(e2*(1-bx3)+f2*bx3)*by3;
+        img[ii3+c4]+=corr*corrA;
+        img[ii3+c4]=img[ii3+c4]*(1-blendD)+diffBase[ii3+c4]*blendD;
+      }
+    }
+  }
+  var out=new Float32Array(r.w*r.h*3);
+  for (var oy=0;oy<r.h;oy++) for (var ox=0;ox<r.w;ox++){
+    var gx4=hx0+(ox+0.5)*scale-0.5, gy4=hy0+(oy+0.5)*scale-0.5;
+    var jx4=Math.max(0,Math.min(cw-2,Math.floor(gx4))), jy4=Math.max(0,Math.min(ch-2,Math.floor(gy4)));
+    var bx4=Math.max(0,Math.min(1,gx4-jx4)), by4=Math.max(0,Math.min(1,gy4-jy4));
+    var oo2=(oy*r.w+ox)*3;
+    for (var c5=0;c5<3;c5++){
+      var av=img[(jy4*cw+jx4)*3+c5], bv=img[(jy4*cw+jx4+1)*3+c5],
+          ev=img[((jy4+1)*cw+jx4)*3+c5], fv=img[((jy4+1)*cw+jx4+1)*3+c5];
+      out[oo2+c5]=(av*(1-bx4)+bv*bx4)*(1-by4)+(ev*(1-bx4)+fv*bx4)*by4;
+    }
+  }
+  return {data:out, meanSSD:meanSSD, scale:scale};
+}
+function cloneAssistedFill(sd, W, H, r, prefCenter){
+  function px(x,y,c){
+    x=Math.max(0,Math.min(W-1,x)); y=Math.max(0,Math.min(H-1,y));
+    return sd[(y*W+x)*4+c];
+  }
+  var per=[], stepP=Math.max(1,Math.round((2*(r.w+r.h))/240)), i, j;
+  for (i=0;i<r.w;i+=stepP){ per.push([i,-1]); per.push([i,r.h]); }
+  for (j=0;j<r.h;j+=stepP){ per.push([-1,j]); per.push([r.w,j]); }
+  function score(dx,dy){
+    if (dx<1||dy<1||dx+r.w>=W||dy+r.h>=H) return 1e18;
+    if (dx<r.x+r.w&&dx+r.w>r.x&&dy<r.y+r.h&&dy+r.h>r.y) return 1e18;
+    var s=0;
+    for (var k=0;k<per.length;k++){
+      var rx=per[k][0], ry=per[k][1];
+      for (var c=0;c<3;c++) s+=Math.abs(px(r.x+rx,r.y+ry,c)-px(dx+rx,dy+ry,c));
+    }
+    return s/(per.length*3);
+  }
+  var best=1e18, bx=-1, by=-1, usedPref=false;
+  if (prefCenter){
+    var pdx=Math.round(prefCenter.x-r.w/2), pdy=Math.round(prefCenter.y-r.h/2);
+    var ps=score(pdx,pdy);
+    if (ps<1e17){ best=ps; bx=pdx; by=pdy; usedPref=true; }
+  }
+  if (!usedPref){
+    var rangeX=Math.round(r.w*1.7), rangeY=Math.round(r.h*2.2);
+    var st=Math.max(2,Math.round(Math.min(r.w,r.h)/28));
+    for (var dy=Math.max(1,r.y-rangeY);dy<=Math.min(H-r.h-1,r.y+rangeY);dy+=st)
+      for (var dx=Math.max(1,r.x-rangeX);dx<=Math.min(W-r.w-1,r.x+rangeX);dx+=st){
+        var sc=score(dx,dy);
+        if (sc<best){ best=sc; bx=dx; by=dy; }
+      }
+    if (bx>=0)
+      for (var dy2=by-st;dy2<=by+st;dy2++) for (var dx2=bx-st;dx2<=bx+st;dx2++){
+        var sc2=score(dx2,dy2);
+        if (sc2<best){ best=sc2; bx=dx2; by=dy2; }
+      }
+  }
+  if (bx<0) return null;
+  function smooth(arr){
+    var rad=6, out=[];
+    for (var k=0;k<arr.length;k++){
+      var s=[0,0,0], n=0;
+      for (var m=-rad;m<=rad;m++){
+        var q=arr[Math.max(0,Math.min(arr.length-1,k+m))];
+        s[0]+=q[0]; s[1]+=q[1]; s[2]+=q[2]; n++;
+      }
+      out.push([s[0]/n, s[1]/n, s[2]/n]);
+    }
+    return out;
+  }
+  var L=[], R=[], T=[], B=[], c;
+  for (j=0;j<r.h;j++){
+    var l=[0,0,0], rr=[0,0,0];
+    for (c=0;c<3;c++){
+      l[c]=px(r.x-1,r.y+j,c)-px(bx-1,by+j,c);
+      rr[c]=px(r.x+r.w,r.y+j,c)-px(bx+r.w,by+j,c);
+    }
+    L.push(l); R.push(rr);
+  }
+  for (i=0;i<r.w;i++){
+    var t=[0,0,0], b=[0,0,0];
+    for (c=0;c<3;c++){
+      t[c]=px(r.x+i,r.y-1,c)-px(bx+i,by-1,c);
+      b[c]=px(r.x+i,r.y+r.h,c)-px(bx+i,by+r.h,c);
+    }
+    T.push(t); B.push(b);
+  }
+  var dif={L:smooth(L), R:smooth(R), T:smooth(T), B:smooth(B)};
+  var out=new Float32Array(r.w*r.h*3);
+  for (var j3=0;j3<r.h;j3++) for (var i3=0;i3<r.w;i3++){
+    var wl=1/(i3+1), wr=1/(r.w-i3), wt=1/(j3+1), wb=1/(r.h-j3), ws=wl+wr+wt+wb;
+    var o=(j3*r.w+i3)*3;
+    for (var c2=0;c2<3;c2++){
+      var corr=(dif.L[j3][c2]*wl+dif.R[j3][c2]*wr+dif.T[i3][c2]*wt+dif.B[i3][c2]*wb)/ws;
+      out[o+c2]=px(bx+i3,by+j3,c2)+corr;
+    }
+  }
+  return {data:out, score:best, usedPref:usedPref};
+}
+
+function applyPatch(){
+  if (!selRect || selRect.w<3 || selRect.h<3 || patchBusy) return;
+  patchBusy = true;
+  var btn = $("btnApplyPatch");
+  btn.disabled = true; btn.textContent = "Texture মিলিয়ে ভরাট হচ্ছে…";
+  toast("আশেপাশের texture মিলিয়ে ভরাট হচ্ছে — একটু অপেক্ষা করুন");
+  setTimeout(function(){
+    try { doApplyPatch(); }
+    finally {
+      patchBusy = false;
+      btn.disabled = false; btn.textContent = "✓ Background দিয়ে ঢাকুন";
+    }
+  }, 40);
+}
+function doApplyPatch(){
+  if (!selRect || selRect.w<3 || selRect.h<3) return;
+  pushHistory();
+  var r = { x:Math.max(0,Math.round(selRect.x)), y:Math.max(0,Math.round(selRect.y)),
+            w:Math.round(selRect.w), h:Math.round(selRect.h) };
+  r.w = Math.min(r.w, W-r.x); r.h = Math.min(r.h, H-r.y);
+  var detected = analyzeRegion(r);   // read original glyphs BEFORE filling
+  if (detected){
+    var cropC = document.createElement("canvas");
+    cropC.width = r.w; cropC.height = r.h;
+    cropC.getContext("2d").drawImage(base, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+    detected.cropCanvas = cropC;
+  }
+  var ctx = base.getContext("2d");
+  var feather = +$("feather").value;
+  var grainAmt = (+$("grain").value)/100;
+  var grainStd = estimateGrain(ctx,r);
+  var sd = ctx.getImageData(0,0,W,H).data;
+  // synthesise for a slightly expanded rect; feather blends only OUTSIDE the
+  // selected box, so no ghost of the old text can survive at the edges
+  var fe = Math.min(feather, 20);
+  var er = { x:Math.max(0,r.x-fe), y:Math.max(0,r.y-fe),
+             w:Math.min(W,r.x+r.w+fe)-Math.max(0,r.x-fe),
+             h:Math.min(H,r.y+r.h+fe)-Math.max(0,r.y-fe) };
+  var STR = {
+    light:  {prS:3, prT:5, rand:45,  cap:60000,  blend:0.18},
+    medium: {prS:4, prT:6, rand:95,  cap:110000, blend:0.08},
+    strong: {prS:5, prT:7, rand:175, cap:150000, blend:0.04}
+  }[fillStrength] || {prS:4, prT:6, rand:95, cap:110000, blend:0.08};
+  var blendExtra = grainAmt<1 ? (1-grainAmt)*0.35 : 0;
+  var fill = null, method = "";
+  if (patchMode === "solid"){
+    var solid = hexToRgb($("fillColor").value);
+    fill = new Float32Array(er.w*er.h*3);
+    for (var si=0;si<er.w*er.h;si++){
+      var n0 = gauss()*grainStd*grainAmt*0.6;
+      fill[si*3]=solid[0]+n0; fill[si*3+1]=solid[1]+n0; fill[si*3+2]=solid[2]+n0;
+    }
+    method = "একরঙা";
+  } else if (patchMode === "clone"){
+    var cl = cloneAssistedFill(sd, W, H, er, cloneSrc);
+    if (cl && (cl.usedPref || cl.score <= 16)){
+      fill = cl.data;
+      method = cl.usedPref ? "Clone (আপনার Source থেকে)" : "Clone-assisted";
+    } else {
+      fill = synthesizeTexture(sd, W, H, er,
+        {pr:STR.prS, randN:STR.rand, capArea:STR.cap, gw:0.3, corrA:0.5,
+         blendD:STR.blend+blendExtra}).data;
+      method = "Smart Fill (মিলে যাওয়া clone জায়গা পাওয়া যায়নি)";
+    }
+  } else if (patchMode === "texture"){
+    fill = synthesizeTexture(sd, W, H, er,
+      {pr:STR.prT, randN:Math.round(STR.rand*1.35), capArea:STR.cap, gw:0.15,
+       corrA:0.25, blendD:STR.blend*0.4+blendExtra}).data;
+    method = "Texture synthesis";
+  } else { // smart: exact clone when the pattern truly repeats, else synthesis
+    var cl2 = cloneAssistedFill(sd, W, H, er, null);
+    if (cl2 && cl2.score <= 10){
+      fill = cl2.data; method = "Smart Fill (pattern clone)";
+    } else {
+      fill = synthesizeTexture(sd, W, H, er,
+        {pr:STR.prS, randN:STR.rand, capArea:STR.cap, gw:0.3, corrA:0.5,
+         blendD:STR.blend+blendExtra}).data;
+      method = "Smart Fill (texture synthesis)";
+    }
+  }
+  if (grainAmt > 1 && patchMode !== "solid"){
+    var extra = (grainAmt-1)*grainStd*0.8;
+    for (var gi=0;gi<er.w*er.h;gi++){
+      var nn = gauss()*extra;
+      fill[gi*3]+=nn; fill[gi*3+1]+=nn; fill[gi*3+2]+=nn;
+    }
+  }
+  // composite: fully opaque inside the selected box, feathered outside it
+  var out = ctx.createImageData(er.w, er.h), od = out.data;
+  for (var j=0;j<er.h;j++) for (var i=0;i<er.w;i++){
+    var X=er.x+i, Y=er.y+j;
+    var ox = X<r.x ? r.x-X : (X>=r.x+r.w ? X-(r.x+r.w-1) : 0);
+    var oy = Y<r.y ? r.y-Y : (Y>=r.y+r.h ? Y-(r.y+r.h-1) : 0);
+    var dist = Math.sqrt(ox*ox+oy*oy);
+    var a = dist===0 ? 1 : Math.max(0, Math.min(1, 1-dist/(fe+1)));
+    a = a*a*(3-2*a);
+    var fi=(j*er.w+i)*3, o=(j*er.w+i)*4, bi=((Y)*W+X)*4;
+    od[o]  = fill[fi]*a   + sd[bi]*(1-a);
+    od[o+1]= fill[fi+1]*a + sd[bi+1]*(1-a);
+    od[o+2]= fill[fi+2]*a + sd[bi+2]*(1-a);
+    od[o+3]= 255;
+  }
+  ctx.putImageData(out, er.x, er.y);
+  selRect = null;
+  if (detected) showDetection(detected);
+  render();
+  toast(detected
+    ? method + " দিয়ে ঢাকা হয়েছে — আসল রং " + detected.color.toUpperCase() +
+      ", সাইজ ~" + detected.size + "px ধরা হয়েছে"
+    : method + " দিয়ে ঢাকা হয়েছে — এবার নতুন Text যোগ করুন");
+}
+$("btnApplyPatch").onclick = applyPatch;
+$("btnCancelPatch").onclick = function(){ selRect=null; render(); };
+
+/* ---------- clone stamp & healing brush ---------- */
+function dabClone(cx, cy){
+  var r = (+$("brushSize").value)/2;
+  var sx = cx + cloneOffset.x, sy = cy + cloneOffset.y;
+  var tmp = document.createElement("canvas");
+  tmp.width = tmp.height = Math.ceil(r*2);
+  var tc = tmp.getContext("2d");
+  tc.drawImage(strokeSnap, sx-r, sy-r, r*2, r*2, 0, 0, r*2, r*2);
+  var g = tc.createRadialGradient(r,r,r*.55, r,r,r);
+  g.addColorStop(0,"rgba(0,0,0,1)"); g.addColorStop(1,"rgba(0,0,0,0)");
+  tc.globalCompositeOperation = "destination-in";
+  tc.fillStyle = g; tc.fillRect(0,0,r*2,r*2);
+  base.getContext("2d").drawImage(tmp, cx-r, cy-r);
+  cloneSrc = { x:sx, y:sy };
+}
+function dabHeal(cx, cy){
+  var r = Math.max(4,(+$("brushSize").value)/2);
+  var ctx = base.getContext("2d");
+  var x0=Math.max(0,Math.floor(cx-r)), y0=Math.max(0,Math.floor(cy-r));
+  var x1=Math.min(W,Math.ceil(cx+r)), y1=Math.min(H,Math.ceil(cy+r));
+  if (x1-x0<2 || y1-y0<2) return;
+  var id = ctx.getImageData(x0,y0,x1-x0,y1-y0), d=id.data, ww=x1-x0;
+  if (healCacheSnap !== strokeSnap){
+    healCacheSnap = strokeSnap;
+    healCache = strokeSnap.getContext("2d").getImageData(0,0,W,H).data;
+  }
+  function sp(x,y){
+    x=Math.max(0,Math.min(W-1,Math.round(x))); y=Math.max(0,Math.min(H-1,Math.round(y)));
+    var i=(y*W+x)*4;
+    return [healCache[i],healCache[i+1],healCache[i+2]];
+  }
+  var grainStd = 7 * (+$("grain").value)/100;
+  for (var y=y0;y<y1;y++) for (var x=x0;x<x1;x++){
+    var dx=x-cx, dy=y-cy, dist=Math.sqrt(dx*dx+dy*dy);
+    if (dist>r) continue;
+    // colour from the ring around the brush, weighted by direction
+    var L=sp(cx-r-2,y), R=sp(cx+r+2,y), T=sp(x,cy-r-2), B=sp(x,cy+r+2);
+    var wl=1/(x-(cx-r)+1), wr=1/((cx+r)-x+1), wt=1/(y-(cy-r)+1), wb=1/((cy+r)-y+1);
+    var ws=wl+wr+wt+wb, n=gauss()*grainStd;
+    var col=[(L[0]*wl+R[0]*wr+T[0]*wt+B[0]*wb)/ws+n,
+             (L[1]*wl+R[1]*wr+T[1]*wt+B[1]*wb)/ws+n,
+             (L[2]*wl+R[2]*wr+T[2]*wt+B[2]*wb)/ws+n];
+    // inject real texture detail reflected from the opposite side of the
+    // brush, so healing over grain/pattern does not leave a smooth smear
+    var rx2=2*cx-x, ry2=2*cy-y, dd=Math.max(2,r/3);
+    var refl=sp(rx2,ry2);
+    var ravg=[0,0,0], rp=[sp(rx2-dd,ry2),sp(rx2+dd,ry2),sp(rx2,ry2-dd),sp(rx2,ry2+dd)];
+    for (var rc=0;rc<3;rc++) ravg[rc]=(rp[0][rc]+rp[1][rc]+rp[2][rc]+rp[3][rc])/4;
+    var detAmt=0.6*Math.min(1.5,(+$("grain").value)/100);
+    for (var dc=0;dc<3;dc++){
+      var det=Math.max(-60,Math.min(60,refl[dc]-ravg[dc]));
+      col[dc]+=det*detAmt;
+    }
+    var a = Math.max(0, Math.min(1, (r-dist)/(r*.35)));
+    var i=((y-y0)*ww+(x-x0))*4;
+    d[i]   = d[i]*(1-a)+col[0]*a;
+    d[i+1] = d[i+1]*(1-a)+col[1]*a;
+    d[i+2] = d[i+2]*(1-a)+col[2]*a;
+  }
+  ctx.putImageData(id,x0,y0);
+}
+function paintTo(p){
+  var r = (+$("brushSize").value)/2;
+  var step = Math.max(2, r/3);
+  if (!lastDab){ (tool==="clone"?dabClone:dabHeal)(p.x,p.y); lastDab=p; render(); return; }
+  var dx=p.x-lastDab.x, dy=p.y-lastDab.y, dist=Math.sqrt(dx*dx+dy*dy);
+  var n = Math.floor(dist/step);
+  for (var i=1;i<=n;i++){
+    var q={x:lastDab.x+dx*i/(n||1), y:lastDab.y+dy*i/(n||1)};
+    (tool==="clone"?dabClone:dabHeal)(q.x,q.y);
+  }
+  if (n>0) lastDab=p;
+  render();
+}
+
+/* ---------- pointer handling ---------- */
+function pos(e){
+  var rect = view.getBoundingClientRect();
+  return { x:(e.clientX-rect.left)*W/rect.width, y:(e.clientY-rect.top)*H/rect.height };
+}
+function sampleColor(p){
+  // median of 3x3 — exact stroke colour without JPEG speckle
+  var cx = Math.max(1, Math.min(W-2, Math.round(p.x)));
+  var cy = Math.max(1, Math.min(H-2, Math.round(p.y)));
+  var d = base.getContext("2d").getImageData(cx-1, cy-1, 3, 3).data;
+  var rs=[], gs=[], bs=[];
+  for (var i=0;i<d.length;i+=4){ rs.push(d[i]); gs.push(d[i+1]); bs.push(d[i+2]); }
+  return rgbToHex([median(rs), median(gs), median(bs)]);
+}
+function hitText(p){
+  for (var i=texts.length-1;i>=0;i--){
+    var t=texts[i]; if (t.hidden) continue;
+    var m=measure(t);
+    var dx=p.x-t.x, dy=p.y-t.y;
+    var a=-(t.rotation||0)*Math.PI/180;
+    var lx=dx*Math.cos(a)-dy*Math.sin(a), ly=dx*Math.sin(a)+dy*Math.cos(a);
+    if (Math.abs(lx)<=m.w/2+12 && Math.abs(ly)<=m.h/2+12) return t;
+  }
+  return null;
+}
+view.addEventListener("pointerdown", function(e){
+  if (!W) return;
+  view.setPointerCapture(e.pointerId);
+  var p = pos(e); mousePos = p;
+  if (tool==="patch"){
+    dragStart = p; dragging = true;
+    selRect = {x:p.x,y:p.y,w:0,h:0};
+  } else if (tool==="text"){
+    var t = hitText(p);
+    if (t){ selectedId=t.id; dragText={t:t,dx:p.x-t.x,dy:p.y-t.y,moved:false}; syncPanel(); renderLayers(); }
+    else { selectedId=null; syncPanel(); renderLayers(); }
+    render();
+  } else if (tool==="pick"){
+    pickHex = sampleColor(p);
+    applyTextColor(pickHex);
+    addRecentColor(pickHex);
+    toast("লেখার রং তোলা হয়েছে: " + pickHex.toUpperCase() + " — নতুন লেখায় বসেছে");
+    render();
+  } else if (tool==="clone"){
+    if (pickingSrc || e.altKey || (!cloneSrc && !cloneOffset)){
+      cloneSrc = p; cloneOffset = null; pickingSrc = false;
+      $("btnCloneSrc").textContent = "Clone-এর Source বেছে নিন";
+      toast("Source নেওয়া হয়েছে — এখন যেখানে বসাবেন সেখানে brush চালান");
+      render(); return;
+    }
+    if (!cloneOffset && cloneSrc) cloneOffset = {x:cloneSrc.x-p.x, y:cloneSrc.y-p.y};
+    pushHistory(); strokeSnap = cloneCanvas(base); painting = true; lastDab = null;
+    paintTo(p);
+  } else if (tool==="heal"){
+    pushHistory(); strokeSnap = cloneCanvas(base); painting = true; lastDab = null;
+    paintTo(p);
+  }
+});
+view.addEventListener("pointermove", function(e){
+  var p = pos(e); mousePos = p;
+  if (tool==="patch" && dragging && dragStart){
+    selRect = { x:Math.min(dragStart.x,p.x), y:Math.min(dragStart.y,p.y),
+                w:Math.abs(p.x-dragStart.x), h:Math.abs(p.y-dragStart.y) };
+    render();
+  } else if (tool==="text" && dragText){
+    if (!dragText.moved){ pushHistory(); dragText.moved=true; }
+    dragText.t.x = p.x-dragText.dx; dragText.t.y = p.y-dragText.dy;
+    render();
+  } else if (painting && (tool==="clone"||tool==="heal")){
+    paintTo(p);
+  } else if (tool==="pick"){
+    pickHex = sampleColor(p);
+    if (e.buttons > 0){ applyTextColor(pickHex); }
+    render();
+  } else if (tool==="clone"||tool==="heal"){
+    render();
+  }
+});
+function endPointer(){
+  if (tool==="patch" && dragging){
+    dragging = false;
+    if (selRect && (selRect.w<6 || selRect.h<6)) selRect = null;
+    render();
+  }
+  dragText = null; painting = false; lastDab = null;
+}
+view.addEventListener("pointerup", endPointer);
+view.addEventListener("pointercancel", endPointer);
+view.addEventListener("dblclick", function(e){
+  var t = hitText(pos(e));
+  if (t){ selectedId=t.id; setTool("text"); syncPanel(); renderLayers(); render(); $("txtContent").focus(); $("txtContent").select(); }
+});
+
+/* ---------- tools & hints ---------- */
+var HINTS = {
+  patch:"Patch টুলে পুরনো লেখার চারপাশে বক্স টানুন, তারপর “Background দিয়ে ঢাকুন” চাপুন। ভারী texture-এর ভেতরেও দানা/pattern-এর দিক ধরে ভরাট হবে — দরকার হলে Texture মোড + জোরালো strength দিন।",
+  text:"Text-এ click করে সিলেক্ট করুন, drag করে নাড়ান। Double-click করলে লেখা edit করা যাবে।",
+  clone:"Clone: “Source বেছে নিন” চেপে পরিষ্কার জায়গায় click করুন, তারপর লেখার উপর brush চালান। Alt+click করলেও Source বদলায়।",
+  heal:"Heal brush সরাসরি লেখা/দাগের উপর চালান — আশেপাশের background-এর সাথে মিলিয়ে দেবে।",
+  pick:"Magnifier দেখে আসল অক্ষরের ঠিক মাঝখানে click/drag করুন — সেই রংটাই নতুন লেখায় বসবে। Patch করার আগেই রং তুলে নিন, নাহলে auto-ধরা রংটাই ব্যবহার করুন।"
+};
+function setTool(name){
+  tool = name;
+  document.querySelectorAll("#toolbar .tool").forEach(function(b){
+    b.classList.toggle("active", b.dataset.tool===name);
+  });
+  $("toolHint").textContent = HINTS[name] || "";
+  view.style.cursor = name==="text" ? "move" : "crosshair";
+  render();
+}
+document.querySelectorAll("#toolbar .tool").forEach(function(b){
+  b.onclick = function(){ setTool(b.dataset.tool); };
+});
+var PATCH_MODE_HINTS = {
+  smart:"Smart Fill: pattern হুবহু মিললে clone, নাহলে আশেপাশের texture থেকে patch synthesis — দানা, দিক আর ছন্দ ধরে ভরাট হয়। বেশিরভাগ ক্ষেত্রে এটাই।",
+  texture:"Texture: বড় patch দিয়ে আশেপাশের দানা/pattern-এর দিক ও ছন্দ ধরে ভরাট — ভারী/complex texture-এর জন্য এটা বেছে নিন।",
+  clone:"Clone-assisted: আশেপাশে সবচেয়ে মিলে যাওয়া জায়গাটা খুঁজে কপি করে রং মেলায় (ইট/টাইলস/ডোরার মতো repeat pattern-এ সেরা)। Clone টুলে Source বেছে রাখলে সেখান থেকেই নেবে।",
+  solid:"একরঙা: বেছে নেওয়া রং দিয়ে ভরাট — সাদা/একরঙা background-এর জন্য।"
+};
+document.querySelectorAll("#patchMode button").forEach(function(b){
+  b.onclick = function(){
+    patchMode = b.dataset.mode;
+    document.querySelectorAll("#patchMode button").forEach(function(x){ x.classList.toggle("active",x===b); });
+    $("patchModeHint").textContent = PATCH_MODE_HINTS[patchMode] || "";
+  };
+});
+document.querySelectorAll("#fillStrength button").forEach(function(b){
+  b.onclick = function(){
+    fillStrength = b.dataset.strength;
+    document.querySelectorAll("#fillStrength button").forEach(function(x){ x.classList.toggle("active",x===b); });
+  };
+});
+$("btnCloneSrc").onclick = function(){
+  setTool("clone"); pickingSrc = true;
+  this.textContent = "এবার ছবিতে Source জায়গায় click করুন…";
+};
+
+var healCache = null, healCacheSnap = null;
+
+/* ---------- text layers ---------- */
+function panelDefaults(){
+  return {
+    text: $("txtContent").value || "নতুন লেখা",
+    font: $("txtFont").value,
+    size: +$("txtSize").value,
+    color: $("txtColor").value,
+    strokeColor: $("txtStrokeColor").value,
+    stroke: +$("txtStroke").value,
+    bold: $("txtBold").checked,
+    weight: +$("txtWeight").value,
+    italic: $("txtItalic").checked,
+    upper: $("txtUpper").checked,
+    shadow: $("txtShadow").checked,
+    bg: $("txtBg").checked,
+    bgColor: $("txtBgColor").value,
+    rotation: +$("txtRot").value,
+    spacing: +$("txtSpacing").value,
+    lineH: (+$("txtLineH").value)/100,
+    opacity: +$("txtOpacity").value,
+    align: (document.querySelector("#txtAlign button.active")||{}).dataset ?
+           document.querySelector("#txtAlign button.active").dataset.align : "center"
+  };
+}
+function addTextAt(x, y){
+  pushHistory();
+  var d = panelDefaults();
+  d.id = nextId++; d.x = x; d.y = y; d.hidden = false;
+  if (!$("txtContent").value) d.text = "নতুন লেখা";
+  texts.push(d); selectedId = d.id;
+  loadFont(d.font, d.weight);
+  setTool("text"); syncPanel(); renderLayers(); render();
+  $("txtContent").focus(); $("txtContent").select();
+  return d;
+}
+$("btnAddText").onclick = function(){
+  if (lastPatch){
+    addTextAt(lastPatch.cx, lastPatch.cy);
+    toast("আসল লেখার জায়গায়, ধরা রং/সাইজেই বসানো হয়েছে — এখন লিখুন");
+  } else {
+    addTextAt(W/2, H/2);
+    toast("Text যোগ হয়েছে — লিখুন, drag করে জায়গামতো বসান");
+  }
+};
+$("btnDetectAdd").onclick = function(){
+  if (!lastPatch) return;
+  applyTextColor(lastPatch.color, true);
+  $("txtSize").value = Math.min(400, lastPatch.size);
+  $("txtSizeNum").value = lastPatch.size;
+  $("txtWeight").value = String(lastPatch.weight);
+  addTextAt(lastPatch.cx, lastPatch.cy);
+  toast("আসল জায়গায় বসানো হয়েছে — font তালিকা থেকে চোখে মিলিয়ে নিন");
+};
+$("btnDetectApply").onclick = function(){
+  var t = selected();
+  if (!lastPatch) return;
+  if (!t){ toast("আগে একটা Text সিলেক্ট করুন"); return; }
+  pushHistory();
+  t.color = lastPatch.color; t.size = lastPatch.size; t.weight = lastPatch.weight;
+  t.bold = lastPatch.weight >= 600;
+  t.x = lastPatch.cx; t.y = lastPatch.cy;
+  syncPanel(); render();
+  toast("সিলেক্ট করা লেখায় আসল রং/সাইজ/জায়গা বসানো হয়েছে");
+};
+$("btnEyedrop").onclick = function(){
+  setTool("pick");
+  toast("আসল অক্ষরের মাঝখানে click করুন — magnifier-এ বড় দেখা যাবে");
+  document.getElementById("workspace").scrollIntoView({behavior:"smooth", block:"start"});
+};
+function syncPanel(){
+  var t = selected(); if (!t) return;
+  $("txtContent").value = t.text;
+  $("txtFont").value = t.font; markFontCard();
+  $("txtWeight").value = String(t.weight || (t.bold?700:400));
+  $("txtUpper").checked = !!t.upper;
+  $("txtSize").value = Math.min(400, t.size); $("txtSizeNum").value = t.size;
+  $("txtColor").value = t.color; $("txtHex").value = String(t.color).toUpperCase();
+  $("txtStrokeColor").value = t.strokeColor;
+  $("txtStroke").value = t.stroke; $("txtStrokeVal").textContent = t.stroke+"px";
+  $("txtBold").checked = !!t.bold; $("txtItalic").checked = !!t.italic;
+  $("txtShadow").checked = !!t.shadow; $("txtBg").checked = !!t.bg;
+  $("txtBgColor").value = t.bgColor;
+  $("txtRot").value = t.rotation||0; $("txtRotVal").textContent = (t.rotation||0)+"°";
+  $("txtSpacing").value = t.spacing||0; $("txtSpacingVal").textContent = t.spacing||0;
+  $("txtLineH").value = Math.round((t.lineH||1.15)*100);
+  $("txtLineHVal").textContent = (t.lineH||1.15).toFixed(2);
+  $("txtOpacity").value = t.opacity==null?100:t.opacity;
+  $("txtOpacityVal").textContent = (t.opacity==null?100:t.opacity)+"%";
+  document.querySelectorAll("#txtAlign button").forEach(function(b){
+    b.classList.toggle("active", b.dataset.align===(t.align||"center"));
+  });
+}
+function bindTextInput(id, key, parse, labelId, fmt){
+  $(id).addEventListener("input", function(){
+    var v = parse ? parse(this) : this.value;
+    if (labelId) $(labelId).textContent = fmt ? fmt(v) : v;
+    var t = selected(); if (!t) return;
+    t[key] = v; render();
+    if (key==="text") renderLayers();
+  });
+}
+bindTextInput("txtContent","text");
+bindTextInput("txtFont","font",function(el){
+  loadFont(el.value, +$("txtWeight").value);
+  markFontCard();
+  return el.value;
+});
+bindTextInput("txtWeight","weight",function(el){
+  var w = +el.value;
+  $("txtBold").checked = w >= 600;
+  loadFont($("txtFont").value, w);
+  var t = selected(); if (t) t.bold = w >= 600;
+  return w;
+});
+bindTextInput("txtUpper","upper",function(el){return el.checked;});
+bindTextInput("txtSize","size",function(el){
+  $("txtSizeNum").value = el.value;
+  return +el.value;
+});
+$("txtSizeNum").addEventListener("input", function(){
+  var v = Math.max(8, Math.min(800, +this.value || 8));
+  $("txtSize").value = Math.min(400, v);
+  var t = selected(); if (t){ t.size = v; render(); }
+});
+bindTextInput("txtColor","color",function(el){
+  $("txtHex").value = el.value.toUpperCase();
+  return el.value;
+});
+$("txtHex").addEventListener("change", function(){
+  var v = this.value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) applyTextColor(v.toLowerCase());
+  else if (/^[0-9a-fA-F]{6}$/.test(v)) applyTextColor("#"+v.toLowerCase());
+  else { this.value = $("txtColor").value.toUpperCase(); toast("Hex রং এভাবে লিখুন: #FF8800"); }
+});
+$("compareAlpha").addEventListener("input", function(){
+  compareAlpha = +this.value;
+  $("compareVal").textContent = compareAlpha + "%";
+  render();
+});
+bindTextInput("txtStrokeColor","strokeColor");
+bindTextInput("txtStroke","stroke",function(el){return +el.value;},"txtStrokeVal",function(v){return v+"px";});
+bindTextInput("txtBold","bold",function(el){
+  var w = el.checked ? Math.max(700, +$("txtWeight").value) : 400;
+  $("txtWeight").value = String(w);
+  loadFont($("txtFont").value, w);
+  var t = selected(); if (t) t.weight = w;
+  return el.checked;
+});
+bindTextInput("txtItalic","italic",function(el){return el.checked;});
+bindTextInput("txtShadow","shadow",function(el){return el.checked;});
+bindTextInput("txtBg","bg",function(el){return el.checked;});
+bindTextInput("txtBgColor","bgColor");
+bindTextInput("txtRot","rotation",function(el){return +el.value;},"txtRotVal",function(v){return v+"°";});
+bindTextInput("txtSpacing","spacing",function(el){return +el.value;},"txtSpacingVal");
+bindTextInput("txtLineH","lineH",function(el){return (+el.value)/100;},"txtLineHVal",function(v){return v.toFixed(2);});
+bindTextInput("txtOpacity","opacity",function(el){return +el.value;},"txtOpacityVal",function(v){return v+"%";});
+document.querySelectorAll("#txtAlign button").forEach(function(b){
+  b.onclick = function(){
+    document.querySelectorAll("#txtAlign button").forEach(function(x){ x.classList.toggle("active",x===b); });
+    var t = selected(); if (t){ t.align = b.dataset.align; render(); }
+  };
+});
+
+function renderLayers(){
+  var box = $("layers"); box.innerHTML = "";
+  if (!texts.length){ box.innerHTML = '<div class="empty">কোনো Text layer নেই</div>'; return; }
+  texts.slice().reverse().forEach(function(t){
+    var row = document.createElement("div");
+    row.className = "layer" + (t.id===selectedId ? " active" : "");
+    var nm = document.createElement("span"); nm.className="nm";
+    nm.textContent = "T  " + (String(t.text).split("\n")[0] || "(খালি)");
+    row.appendChild(nm);
+    function mkBtn(label, title, fn){
+      var b=document.createElement("button"); b.textContent=label; b.title=title;
+      b.onclick=function(e){ e.stopPropagation(); fn(); };
+      row.appendChild(b);
+    }
+    mkBtn(t.hidden?"🙈":"👁", "দেখান/লুকান", function(){ t.hidden=!t.hidden; renderLayers(); render(); });
+    mkBtn("⧉", "কপি করুন", function(){
+      pushHistory();
+      var c=JSON.parse(JSON.stringify(t)); c.id=nextId++; c.x+=24; c.y+=24;
+      texts.push(c); selectedId=c.id; syncPanel(); renderLayers(); render();
+    });
+    mkBtn("🗑", "মুছুন", function(){
+      pushHistory();
+      texts = texts.filter(function(x){ return x.id!==t.id; });
+      if (selectedId===t.id) selectedId=null;
+      renderLayers(); render();
+    });
+    row.onclick = function(){ selectedId=t.id; setTool("text"); syncPanel(); renderLayers(); render(); };
+    box.appendChild(row);
+  });
+}
+
+/* ---------- sliders labels ---------- */
+[["feather","featherVal",function(v){return v+"px";}],
+ ["grain","grainVal",function(v){return v+"%";}],
+ ["brushSize","brushVal",function(v){return v+"px";}],
+ ["adjBright","adjBrightVal",function(v){return v+"%";}],
+ ["adjContrast","adjContrastVal",function(v){return v+"%";}],
+ ["adjSat","adjSatVal",function(v){return v+"%";}]].forEach(function(cfg){
+  $(cfg[0]).addEventListener("input", function(){ $(cfg[1]).textContent = cfg[2](this.value); render(); });
+});
+
+/* ---------- adjustments / rotate / flip ---------- */
+$("btnAdjApply").onclick = function(){
+  pushHistory();
+  var tmp = cloneCanvas(base);
+  var ctx = base.getContext("2d");
+  ctx.save();
+  ctx.filter = "brightness("+$("adjBright").value+"%) contrast("+$("adjContrast").value+
+               "%) saturate("+$("adjSat").value+"%)";
+  ctx.clearRect(0,0,W,H); ctx.drawImage(tmp,0,0);
+  ctx.restore();
+  render(); toast("ছবিতে Apply হয়েছে");
+};
+$("btnAdjReset").onclick = function(){
+  ["adjBright","adjContrast","adjSat"].forEach(function(id){
+    $(id).value = 100; $(id+"Val").textContent = "100%";
+  });
+};
+$("btnRotate").onclick = function(){
+  pushHistory();
+  function rot(c){
+    var n=document.createElement("canvas"); n.width=c.height; n.height=c.width;
+    var x=n.getContext("2d"); x.translate(n.width/2,n.height/2); x.rotate(Math.PI/2);
+    x.drawImage(c,-c.width/2,-c.height/2); return n;
+  }
+  var oldH = H;
+  base = rot(base); original = rot(original);
+  texts.forEach(function(t){ var nx=oldH-t.y; t.y=t.x; t.x=nx; t.rotation=((t.rotation||0)+90)%360; });
+  W = base.width; H = base.height; view.width=W; view.height=H;
+  selRect=null; cloneSrc=null; cloneOffset=null;
+  applyZoom(); syncPanel(); render(); updateInfo();
+};
+$("btnFlip").onclick = function(){
+  pushHistory();
+  function flip(c){
+    var n=document.createElement("canvas"); n.width=c.width; n.height=c.height;
+    var x=n.getContext("2d"); x.translate(c.width,0); x.scale(-1,1); x.drawImage(c,0,0); return n;
+  }
+  base = flip(base); original = flip(original);
+  texts.forEach(function(t){ t.x = W - t.x; });
+  render();
+};
+
+/* ---------- export ---------- */
+function exportImage(type){
+  var out = document.createElement("canvas"); out.width=W; out.height=H;
+  var ctx = out.getContext("2d");
+  if (type==="image/jpeg"){ ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,W,H); }
+  ctx.drawImage(base,0,0);
+  texts.forEach(function(t){ drawText(ctx,t); });
+  out.toBlob(function(blob){
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=imgName+"-edited."+(type==="image/jpeg"?"jpg":"png");
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    toast("ডাউনলোড শুরু হয়েছে");
+  }, type, 0.92);
+}
+$("btnPng").onclick = function(){ exportImage("image/png"); };
+$("btnJpg").onclick = function(){ exportImage("image/jpeg"); };
+
+/* ---------- keyboard ---------- */
+window.addEventListener("keydown", function(e){
+  var tag = (e.target.tagName||"").toLowerCase();
+  var typing = tag==="input"||tag==="textarea"||tag==="select";
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z"){ e.preventDefault(); $("btnUndo").click(); return; }
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="y"){ e.preventDefault(); $("btnRedo").click(); return; }
+  if (typing) return;
+  if (e.key==="Enter" && selRect){ applyPatch(); }
+  else if (e.key==="Escape"){ selRect=null; selectedId=null; renderLayers(); render(); }
+  else if ((e.key==="Delete"||e.key==="Backspace") && selectedId!=null){
+    pushHistory();
+    texts = texts.filter(function(t){ return t.id!==selectedId; });
+    selectedId=null; renderLayers(); render();
+  }
+  else if (e.key.indexOf("Arrow")===0 && selected()){
+    e.preventDefault();
+    var t=selected(), s=e.shiftKey?10:1;
+    if (e.key==="ArrowLeft") t.x-=s;
+    if (e.key==="ArrowRight") t.x+=s;
+    if (e.key==="ArrowUp") t.y-=s;
+    if (e.key==="ArrowDown") t.y+=s;
+    render();
+  }
+});
+
+/* ---------- init ---------- */
+buildFontPickers(); markFontCard();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ render(); });
+setImage(makeDemo(), "demo-poster");
+setTool("patch");
+updateUndoBtns();
+})();
+</script>
+</body>
+</html>
