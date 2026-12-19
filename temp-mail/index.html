@@ -1,0 +1,60 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Temp Mail — অস্থায়ী ইমেইল</title><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📩</text></svg>">
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1226;color:#eef0ff}
+.wrap{max-width:720px;margin:auto;padding:16px}h1{font-size:22px;margin:8px 0}.sub{color:#aab;font-size:13px}
+.card{background:#1a1e3a;border:1px solid #2c3160;border-radius:16px;padding:16px;margin:14px 0}
+.addr{font-size:17px;font-weight:700;word-break:break-all;background:#0f1226;padding:12px;border-radius:10px;text-align:center}
+button{background:#6c5cff;color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;cursor:pointer}
+button.sec{background:#2c3160}button:active{transform:scale(.98)}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}
+.mail{padding:12px;border-bottom:1px solid #2c3160;cursor:pointer}.mail b{display:block}.mail span{color:#aab;font-size:13px}
+.code{font-size:30px;font-weight:800;letter-spacing:3px;text-align:center;background:#123524;color:#7dffb0;padding:14px;border-radius:12px;margin:10px 0;cursor:pointer}
+pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:14px;line-height:1.5}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;display:none}
+small{color:#889}</style></head><body><div class="wrap">
+<h1>📩 Temp Mail</h1><div class="sub">অস্থায়ী ইমেইল — verification code পাওয়ার জন্য। গুরুত্বপূর্ণ account-এ ব্যবহার করো না।</div>
+<div class="card"><div class="addr" id="addr">তৈরি হচ্ছে…</div>
+<div class="row"><button onclick="copy(addrEl.textContent)">📋 Address copy</button>
+<button class="sec" onclick="newAddr(true)">🔄 নতুন address</button>
+<button class="sec" onclick="loadInbox()">↻ Refresh</button></div>
+<small id="status"></small></div>
+<div class="card"><b>Inbox</b> <small>(প্রতি ১০ সেকেন্ডে auto-refresh)</small><div id="inbox"><p><small>Mail আসার অপেক্ষা…</small></p></div></div>
+<div class="card" id="reader" style="display:none"></div>
+</div><div class="toast" id="toast"></div>
+<script>
+const API='https://api.mail.tm';let token=localStorage.tm_token||'',addrEl=document.getElementById('addr');
+addrEl.textContent=localStorage.tm_addr||'তৈরি হচ্ছে…';
+function toast(m){let t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',1800)}
+function copy(s){navigator.clipboard.writeText(s.trim());toast('Copy হয়েছে ✅')}
+async function api(p,o={}){let r=await fetch(API+p,{...o,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(o.headers||{})}});if(!r.ok)throw new Error(r.status);return r.status==204?null:r.json()}
+async function newAddr(force){
+ if(!force&&token&&localStorage.tm_addr){loadInbox();return}
+ document.getElementById('status').textContent='নতুন address তৈরি হচ্ছে…';
+ try{
+  let d=await api('/domains');let dom=d['hydra:member'][0].domain;
+  let user='r'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+  let address=user+'@'+dom,pass='Tm'+Math.random().toString(36).slice(2,12)+'!9';
+  await api('/accounts',{method:'POST',body:JSON.stringify({address,password:pass})});
+  let t=await api('/token',{method:'POST',body:JSON.stringify({address,password:pass})});
+  token=t.token;localStorage.tm_token=token;localStorage.tm_addr=address;addrEl.textContent=address;
+  document.getElementById('status').textContent='';loadInbox();
+ }catch(e){document.getElementById('status').textContent='সমস্যা হয়েছে, Refresh চাপো ('+e.message+')'}
+}
+async function loadInbox(){
+ if(!token)return newAddr(true);
+ try{
+  let d=await api('/messages?page=1');let ms=d['hydra:member']||[];
+  document.getElementById('inbox').innerHTML=ms.length?ms.map(m=>`<div class="mail" onclick="readMail('${m.id}')"><b>${esc(m.subject||'(no subject)')}</b><span>${esc(m.from.address)} · ${new Date(m.createdAt).toLocaleTimeString()}</span><br><span>${esc(m.intro||'')}</span></div>`).join(''):'<p><small>এখনো mail আসেনি — অপেক্ষা করো…</small></p>';
+ }catch(e){if(e.message=='401'){token='';newAddr(true)}}
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function readMail(id){
+ let m=await api('/messages/'+id);let text=m.text||(m.html?m.html.join(' ').replace(/<[^>]+>/g,' '):'');
+ let codes=[...new Set((text+' '+(m.subject||'')).match(/\b\d{4,8}\b/g)||[])];
+ let r=document.getElementById('reader');r.style.display='block';
+ r.innerHTML=`<b>${esc(m.subject||'')}</b><br><small>${esc(m.from.address)}</small>`+
+  codes.map(c=>`<div class="code" onclick="copy('${c}')">${c}<div style="font-size:12px;letter-spacing:0">tap করে copy</div></div>`).join('')+
+  `<pre>${esc(text)}</pre>`;
+ r.scrollIntoView({behavior:'smooth'});
+}
+newAddr(false);setInterval(loadInbox,10000);
+</script></body></html>
