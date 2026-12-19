@@ -8,6 +8,7 @@ export async function onRequest(context) {
   const auth = context.request.headers.get('authorization');
   if (auth) headers.set('authorization', auth);
   headers.set('accept', 'application/json');
+  headers.set('user-agent', 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36');
   const init = { method: context.request.method, headers };
   if (!['GET', 'HEAD'].includes(context.request.method)) {
     init.body = await context.request.text();
