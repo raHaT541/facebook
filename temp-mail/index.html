@@ -21,7 +21,7 @@ small{color:#889}</style></head><body><div class="wrap">
 <div class="card" id="reader" style="display:none"></div>
 </div><div class="toast" id="toast"></div>
 <script>
-const API='https://api.mail.tm';let token=localStorage.tm_token||'',addrEl=document.getElementById('addr');
+const API='/api';let token=localStorage.tm_token||'',addrEl=document.getElementById('addr');
 addrEl.textContent=localStorage.tm_addr||'তৈরি হচ্ছে…';
 function toast(m){let t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',1800)}
 function copy(s){navigator.clipboard.writeText(s.trim());toast('Copy হয়েছে ✅')}
