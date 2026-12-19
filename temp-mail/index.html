@@ -21,40 +21,53 @@ small{color:#889}</style></head><body><div class="wrap">
 <div class="card" id="reader" style="display:none"></div>
 </div><div class="toast" id="toast"></div>
 <script>
-const API='/api';let token=localStorage.tm_token||'',addrEl=document.getElementById('addr');
-addrEl.textContent=localStorage.tm_addr||'তৈরি হচ্ছে…';
+const API='/api';
+let sid=localStorage.gm_sid||'',addrEl=document.getElementById('addr');
+addrEl.textContent=localStorage.gm_addr||'তৈরি হচ্ছে…';
 function toast(m){let t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',1800)}
-function copy(s){navigator.clipboard.writeText(s.trim());toast('Copy হয়েছে ✅')}
-async function api(p,o={}){let r=await fetch(API+p,{...o,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(o.headers||{})}});if(!r.ok)throw new Error(r.status);return r.status==204?null:r.json()}
+function copy(s){navigator.clipboard.writeText(String(s).trim());toast('Copy হয়েছে ✅')}
+async function api(params){
+ let r=await fetch(API+'?'+new URLSearchParams(params).toString(),{cache:'no-store'});
+ if(!r.ok)throw new Error(r.status);
+ return r.json();
+}
 async function newAddr(force){
- if(!force&&token&&localStorage.tm_addr){loadInbox();return}
+ if(!force&&sid&&localStorage.gm_addr){loadInbox();return}
  document.getElementById('status').textContent='নতুন address তৈরি হচ্ছে…';
  try{
-  let d=await api('/domains');let dom=d['hydra:member'][0].domain;
-  let user='r'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-  let address=user+'@'+dom,pass='Tm'+Math.random().toString(36).slice(2,12)+'!9';
-  await api('/accounts',{method:'POST',body:JSON.stringify({address,password:pass})});
-  let t=await api('/token',{method:'POST',body:JSON.stringify({address,password:pass})});
-  token=t.token;localStorage.tm_token=token;localStorage.tm_addr=address;addrEl.textContent=address;
-  document.getElementById('status').textContent='';loadInbox();
+  let d=await api({f:'get_email_address',lang:'en'});
+  if(!d.email_addr||!d.sid_token)throw new Error('no address');
+  sid=d.sid_token;localStorage.gm_sid=sid;localStorage.gm_addr=d.email_addr;
+  addrEl.textContent=d.email_addr;
+  document.getElementById('status').textContent='Address তৈরি — mail এলে inbox-এ দেখাবে (১ ঘণ্টা থাকে)';
+  loadInbox();
  }catch(e){document.getElementById('status').textContent='সমস্যা হয়েছে, Refresh চাপো ('+e.message+')'}
 }
 async function loadInbox(){
- if(!token)return newAddr(true);
+ if(!sid)return newAddr(true);
  try{
-  let d=await api('/messages?page=1');let ms=d['hydra:member']||[];
-  document.getElementById('inbox').innerHTML=ms.length?ms.map(m=>`<div class="mail" onclick="readMail('${m.id}')"><b>${esc(m.subject||'(no subject)')}</b><span>${esc(m.from.address)} · ${new Date(m.createdAt).toLocaleTimeString()}</span><br><span>${esc(m.intro||'')}</span></div>`).join(''):'<p><small>এখনো mail আসেনি — অপেক্ষা করো…</small></p>';
- }catch(e){if(e.message=='401'){token='';newAddr(true)}}
+  let d=await api({f:'check_email',seq:0,sid_token:sid});
+  if(d.sid_token){sid=d.sid_token;localStorage.gm_sid=sid}
+  let ms=(d.list||[]).filter(m=>!(m.mail_id==1&&/Welcome to Guerrilla/i.test(m.mail_subject||'')));
+  document.getElementById('inbox').innerHTML=ms.length?ms.map(m=>`<div class="mail" onclick="readMail('${m.mail_id}')"><b>${esc(m.mail_subject||'(no subject)')}</b><span>${esc(m.mail_from||'')} · ${esc(m.mail_date||'')}</span><br><span>${esc((m.mail_excerpt||'').slice(0,120))}</span></div>`).join(''):'<p><small>এখনো mail আসেনি — অপেক্ষা করো…</small></p>';
+ }catch(e){document.getElementById('status').textContent='Inbox check হয়নি, Refresh চাপো ('+e.message+')'}
 }
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function stripHtml(h){
+ let t=document.createElement('textarea');t.innerHTML=String(h||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n').replace(/<[^>]+>/g,' ');
+ return t.value.replace(/[ \t]+/g,' ').trim();
+}
 async function readMail(id){
- let m=await api('/messages/'+id);let text=m.text||(m.html?m.html.join(' ').replace(/<[^>]+>/g,' '):'');
- let codes=[...new Set((text+' '+(m.subject||'')).match(/\b\d{4,8}\b/g)||[])];
- let r=document.getElementById('reader');r.style.display='block';
- r.innerHTML=`<b>${esc(m.subject||'')}</b><br><small>${esc(m.from.address)}</small>`+
-  codes.map(c=>`<div class="code" onclick="copy('${c}')">${c}<div style="font-size:12px;letter-spacing:0">tap করে copy</div></div>`).join('')+
-  `<pre>${esc(text)}</pre>`;
- r.scrollIntoView({behavior:'smooth'});
+ try{
+  let m=await api({f:'fetch_email',email_id:id,sid_token:sid});
+  let text=stripHtml(m.mail_body||m.mail_excerpt||'');
+  let codes=[...new Set(((m.mail_subject||'')+' '+text).match(/\b\d{4,8}\b/g)||[])];
+  let r=document.getElementById('reader');r.style.display='block';
+  r.innerHTML=`<b>${esc(m.mail_subject||'')}</b><br><small>${esc(m.mail_from||'')}</small>`+
+   codes.map(c=>`<div class="code" onclick="copy('${c}')">${c}<div style="font-size:12px;letter-spacing:0">tap করে copy</div></div>`).join('')+
+   `<pre>${esc(text)}</pre>`;
+  r.scrollIntoView({behavior:'smooth'});
+ }catch(e){toast('Mail খোলা যায়নি')}
 }
 newAddr(false);setInterval(loadInbox,10000);
 </script></body></html>
